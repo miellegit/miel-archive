@@ -1,0 +1,189 @@
+name: Miel Autonomous 3D Evolution
+
+on:
+  schedule:
+    - cron: '0 6 * * *'  # 09:00 Europe/Istanbul (UTC+3)
+    - cron: '0 10 * * *' # 13:00 Europe/Istanbul (UTC+3)
+    - cron: '0 14 * * *' # 17:00 Europe/Istanbul (UTC+3)
+  workflow_dispatch:
+    inputs:
+      custom_task:
+        description: 'İsteğe bağlı özel görev (boş bırakılırsa AUTONOMOUS_ROADMAP.md sıradaki madde çalışır)'
+        required: false
+        default: ''
+        type: string
+      deploy:
+        description: 'Testler geçerse Cloudflare canlı siteye yayınla'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: miel-autonomous-evolution
+  cancel-in-progress: false
+
+jobs:
+  evolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate required secrets
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SHOULD_DEPLOY: ${{ github.event.inputs.deploy != false && 'true' || 'false' }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY secret tanımlı değil. Settings → Secrets and variables → Actions altından ekleyin."
+            exit 1
+          fi
+          if [ "$SHOULD_DEPLOY" = "true" ]; then
+            if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+              echo "::error::Canlı yayın etkin ancak CLOUDFLARE_API_TOKEN veya CLOUDFLARE_ACCOUNT_ID secret eksik."
+              exit 1
+            fi
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium for QA
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+
+      - name: Install Gemini CLI
+        run: npm install -g @google/gemini-cli
+
+      - name: Run Autonomous 3D Evolution Agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          CUSTOM_TASK: ${{ github.event.inputs.custom_task }}
+        run: |
+          if [ -n "$CUSTOM_TASK" ]; then
+            TASK_INSTRUCTION="Kullanıcının özel görevini uygula: $CUSTOM_TASK"
+          else
+            TASK_INSTRUCTION="AUTONOMOUS_ROADMAP.md içindeki ilk işaretlenmemiş [ ] maddeyi uygula. Eğer hepsi [x] ise GEMINI.md kurallarına tam uyumlu 1 yeni göksel 3D heykel veya somut bir UX/WebGL performans iyileştirmesi tanımlayıp uygula."
+          fi
+
+          PROMPT="Önce GEMINI.md ve AUTONOMOUS_ROADMAP.md dosyalarını oku. $TASK_INSTRUCTION
+
+          Kurallar:
+          - Tüm tasarım değişmezlerine uy (#FFFFFF arka plan, .top-nav-bar position: absolute, yalnızca GitHub ve E-posta footer bağlantıları, sıfır harici çalışma zamanı kütüphanesi, mevcut 3 eseri koruma, editoryal Türkçe metinler, LF satır sonları).
+          - Korunan dosyalara (.github/, scripts/, worker/index.js, public/_headers, wrangler.jsonc) DOKUNMA.
+          - Değişiklikten sonra \`npm run verify\` çalıştır ve sıfır hatayla geçtiğinden emin ol.
+          - Tamamlanan maddeyi AUTONOMOUS_ROADMAP.md içinde [x] yap ve Çalışma Günlüğü tablosuna bugünün tarihiyle tek satır ekle."
+
+          MODEL_ARGS=()
+          if [ -n "$GEMINI_MODEL" ]; then
+            MODEL_ARGS=(--model "$GEMINI_MODEL")
+          fi
+
+          gemini --prompt "$PROMPT" --approval-mode=yolo "${MODEL_ARGS[@]}"
+
+      - name: Enforce protected files & LF line endings
+        id: check_changes
+        run: |
+          git checkout -- .github scripts/verify-site.mjs scripts/qa-browser.mjs worker/index.js public/_headers wrangler.jsonc || true
+
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const exts = new Set([".html", ".css", ".js", ".mjs", ".svg", ".txt", ".xml"]);
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(full);
+                else if (exts.has(path.extname(entry.name))) {
+                  const text = fs.readFileSync(full, "utf8");
+                  const normalized = text.replace(/\r\n/g, "\n");
+                  if (text !== normalized) fs.writeFileSync(full, normalized, "utf8");
+                }
+              }
+            }
+            walk("public");
+          '
+
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Quality Gates (Verify + Dry-Run + Headless Browser QA)
+        if: steps.check_changes.outputs.has_changes == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: |
+          set +e
+          (npm run verify && npm run deploy:dry-run && npm run qa) > /tmp/qa.log 2>&1
+          STATUS=$?
+          set -e
+          cat /tmp/qa.log
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "İlk kalite kontrolü başarısız oldu; tek otomatik düzeltme denemesi başlatılıyor..."
+            LOG_TAIL="$(tail -n 80 /tmp/qa.log)"
+            FIX_PROMPT="GEMINI.md kurallarına uyarak aşağıdaki kalite ve tarayıcı QA hatalarını düzelt. Korunan dosyalara (.github/, scripts/, worker/index.js, public/_headers, wrangler.jsonc) dokunma.\n\nHata çıktısı:\n$LOG_TAIL"
+
+            MODEL_ARGS=()
+            if [ -n "$GEMINI_MODEL" ]; then
+              MODEL_ARGS=(--model "$GEMINI_MODEL")
+            fi
+
+            gemini --prompt "$FIX_PROMPT" --approval-mode=yolo "${MODEL_ARGS[@]}"
+            git checkout -- .github scripts/verify-site.mjs scripts/qa-browser.mjs worker/index.js public/_headers wrangler.jsonc || true
+            npm run verify && npm run deploy:dry-run && npm run qa
+          fi
+
+      - name: Commit and push verified changes
+        if: steps.check_changes.outputs.has_changes == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/ AUTONOMOUS_ROADMAP.md README.md || git add public/ AUTONOMOUS_ROADMAP.md
+          git diff --staged --quiet && exit 0
+          git commit -m "feat(miel): autonomous 3D evolution update [skip ci]"
+          git push origin HEAD:main
+
+      - name: Deploy to Cloudflare Workers
+        if: steps.check_changes.outputs.has_changes == 'true' && github.event.inputs.deploy != false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+
+      - name: Post-deploy live smoke test
+        if: steps.check_changes.outputs.has_changes == 'true' && github.event.inputs.deploy != false
+        run: |
+          sleep 8
+          BASE="https://miel-archive.egeyazgac2006.workers.dev"
+
+          HEALTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/_health")
+          echo "_health => $HEALTH_CODE"
+          [ "$HEALTH_CODE" = "200" ]
+
+          HOME_HEADERS=$(curl -sI "$BASE/")
+          echo "$HOME_HEADERS"
+          echo "$HOME_HEADERS" | grep -qi "HTTP/.* 200"
+          echo "$HOME_HEADERS" | grep -qi "x-frame-options: DENY"
+
+          WAF_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/wp-admin")
+          echo "/wp-admin => $WAF_CODE"
+          [ "$WAF_CODE" = "403" ]

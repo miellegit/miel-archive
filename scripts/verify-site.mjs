@@ -25,6 +25,10 @@ const FORBIDDEN_PUBLIC_FILES = [
   "public/wrangler.toml",
   "public/README.md",
   "public/CLOUDFLARE_SETUP.md",
+  "public/GEMINI.md",
+  "public/AUTONOMOUS_ROADMAP.md",
+  "public/CLOUD_AUTONOMY_SETUP.md",
+  "public/.github",
   "public/.env",
   "public/.git",
   "public/worker"
@@ -37,7 +41,8 @@ const JS_FILES = [
   "public/src/js/app.js",
   "public/src/js/orbEngine.js",
   "scripts/configure-domain.mjs",
-  "scripts/verify-site.mjs"
+  "scripts/verify-site.mjs",
+  "scripts/qa-browser.mjs"
 ];
 
 function stripJsonComments(input) {
@@ -185,6 +190,33 @@ async function main() {
     if (res.status !== 0) {
       failures.push(`JS sözdizimi hatası (${rel}): ${res.stderr.trim()}`);
     }
+  }
+
+  // Miel tasarım kuralları (değişmezler) doğrulaması
+  try {
+    const configContent = await readFile(resolve(ROOT, "public/src/config.js"), "utf8");
+    const htmlContent = await readFile(resolve(ROOT, "public/index.html"), "utf8");
+    const cssContent = await readFile(resolve(ROOT, "public/src/styles/main.css"), "utf8");
+
+    if (/instagram/i.test(configContent) || /instagram/i.test(htmlContent)) {
+      failures.push(`Tasarım kuralı ihlali: "instagram" public/src/config.js veya public/index.html içinde bulunmamalı`);
+    }
+
+    const navBarMatch = cssContent.match(/\.top-nav-bar\s*\{([^}]*)\}/);
+    if (!navBarMatch) {
+      failures.push(`Tasarım kuralı ihlali: public/src/styles/main.css içinde .top-nav-bar kuralı bulunamadı`);
+    } else {
+      const navRule = navBarMatch[1];
+      if (/position\s*:\s*(fixed|sticky)/i.test(navRule) || !/position\s*:\s*absolute/i.test(navRule)) {
+        failures.push(`Tasarım kuralı ihlali: .top-nav-bar her zaman "position: absolute" olmalıdır`);
+      }
+    }
+
+    if (!/<meta\s+name="theme-color"\s+content="#FFFFFF"/i.test(htmlContent)) {
+      failures.push(`Tasarım kuralı ihlali: public/index.html içinde <meta name="theme-color" content="#FFFFFF"> bulunmalıdır`);
+    }
+  } catch (err) {
+    failures.push(`Miel tasarım kuralları okunamadı: ${err.message}`);
   }
 
   if (failures.length > 0) {

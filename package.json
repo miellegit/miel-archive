@@ -8,6 +8,7 @@
     "dev": "wrangler dev",
     "dev:static": "python -m http.server 8788 --directory public",
     "verify": "node scripts/verify-site.mjs",
+    "qa": "node scripts/qa-browser.mjs",
     "deploy:dry-run": "wrangler deploy --dry-run",
     "deploy": "wrangler deploy",
     "set-domain": "node scripts/configure-domain.mjs"
