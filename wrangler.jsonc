@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "miel-archive",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Kendi domainini Cloudflare'e bağladıktan sonra:
+  // 1) "workers_dev" değerini false yap (tüm trafiği yalnızca domainin WAF duvarından geçirir)
+  // 2) Aşağıdaki routes bloğunu kendi domaininle aç (veya `npm run set-domain -- domainin.com --strict` çalıştır):
+  // "routes": [
+  //   { "pattern": "domainin.com", "custom_domain": true },
+  //   { "pattern": "www.domainin.com", "custom_domain": true }
+  // ]
+}
