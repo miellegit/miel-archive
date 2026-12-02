@@ -1,9 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://miel.design/</loc>
-    <lastmod>2026-11-30</lastmod>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/</loc>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/blog</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/blog/saf-beyaz-tuvalde-isik-yontmak</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/blog/bir-fragment-shaderin-anatomisi-sdf-ve-raymarching</loc>
+    <lastmod>2026-11-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/blog/tek-webgl-context-ile-coklu-sahne</loc>
+    <lastmod>2026-10-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/blog/design-systemden-motion-designa</loc>
+    <lastmod>2026-09-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/blog/edgede-yayin-cloudflare-workers-ve-sifir-bagimlilik</loc>
+    <lastmod>2026-09-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://miel-archive.egeyazgac2006.workers.dev/blog/creative-coding-gunlugu-bir-heykelin-yolculugu</loc>
+    <lastmod>2026-08-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>

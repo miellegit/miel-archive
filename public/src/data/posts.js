@@ -1,5 +1,5 @@
 /**
- * MIEL — Gezegen Dossier Verileri (3D formlara bağlı içerik)
+ * MIEL — Heykel Dossier Verileri (3D formlara bağlı içerik)
  */
 import { SCULPTURES } from "../config.js";
 
@@ -7,6 +7,9 @@ export const INITIAL_NOTES = SCULPTURES.map((item) => ({
   id: item.id,
   index: item.index,
   planetName: item.name,
+  subtitle: item.subtitle,
+  shortCoords: item.shortCoords,
+  footnote: item.footnote,
   category: item.category,
   coords: item.coords,
   accentColor: item.accentColor,

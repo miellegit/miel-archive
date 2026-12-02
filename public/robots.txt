@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Domainini bağladıktan sonra `npm run set-domain -- domainin.com` komutu ile güncelleyebilirsin
-Sitemap: https://miel.design/sitemap.xml
+Sitemap: https://miel-archive.egeyazgac2006.workers.dev/sitemap.xml

@@ -1,6 +1,10 @@
 name: Miel Autonomous 3D Evolution
 
 on:
+  schedule:
+    - cron: '17 6 * * *'  # 09:17 Europe/Istanbul (UTC+3)
+    - cron: '23 10 * * *' # 13:23 Europe/Istanbul (UTC+3)
+    - cron: '11 13 * * *' # 16:11 Europe/Istanbul (UTC+3)
   workflow_dispatch:
     inputs:
       custom_task:
@@ -81,7 +85,7 @@ jobs:
           PROMPT="Önce GEMINI.md ve AUTONOMOUS_ROADMAP.md dosyalarını oku. $TASK_INSTRUCTION
 
           Kurallar:
-          - Tüm tasarım değişmezlerine uy (#FFFFFF arka plan, .top-nav-bar position: absolute, yalnızca GitHub ve E-posta footer bağlantıları, sıfır harici çalışma zamanı kütüphanesi, mevcut 3 eseri koruma, editoryal Türkçe metinler, LF satır sonları).
+          - GEMINI.md içindeki tüm kurallara ve sözleşmelere uy.
           - Korunan dosyalara (.github/, scripts/, worker/index.js, public/_headers, wrangler.jsonc) DOKUNMA.
           - Değişiklikten sonra \`npm run verify\` çalıştır ve sıfır hatayla geçtiğinden emin ol.
           - Tamamlanan maddeyi AUTONOMOUS_ROADMAP.md içinde [x] yap ve Çalışma Günlüğü tablosuna bugünün tarihiyle tek satır ekle."
@@ -96,7 +100,7 @@ jobs:
       - name: Enforce protected files & LF line endings
         id: check_changes
         run: |
-          git checkout -- .github scripts/verify-site.mjs scripts/qa-browser.mjs worker/index.js public/_headers wrangler.jsonc || true
+          git checkout -- .github scripts worker/index.js public/_headers wrangler.jsonc || true
 
           node -e '
             const fs = require("node:fs");
@@ -146,7 +150,7 @@ jobs:
             fi
 
             gemini --skip-trust --prompt "$FIX_PROMPT" --approval-mode=yolo "${MODEL_ARGS[@]}"
-            git checkout -- .github scripts/verify-site.mjs scripts/qa-browser.mjs worker/index.js public/_headers wrangler.jsonc || true
+            git checkout -- .github scripts worker/index.js public/_headers wrangler.jsonc || true
             npm run verify && npm run deploy:dry-run && npm run qa
           fi
 

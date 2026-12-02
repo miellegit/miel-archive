@@ -1,11 +1,63 @@
 /**
- * MIEL — Yüksek Hassasiyetli Gerçek Zamanlı 3D WebGL Heykel Motoru
+ * MIEL — Yüksek Hassasiyetli Gerçek Zamanlı 3D WebGL Heykel ve Üretken Kapak Motoru
  *
- * Tek paylaşımlı WebGL context üzerinden 3 tamamen özgün 3D heykel çizer:
- *  mode 0: Kompakt, sade üst kenar 3D porselen-safir kemeri (Kepler-442b)
- *  mode 1: Yarı keskin / yarı sis grenli 3D güneş tutulması ufku (Aurelia IX)
- *  mode 2: 8 mermer dokulu, prizmatik haleli 3D yörünge takımyıldızı (Nyx-901)
+ * Tek paylaşımlı 720×720 offscreen WebGL context üzerinden çalışan sıfır-bağımlılıklı
+ * prosedürel GLSL raymarching / SDF ve analitik ışık motoru. Görünür `<canvas>` hedefleri
+ * `engine.register(canvas, options)` ile kaydedilir ve 2D `drawImage` ile aktarılır.
+ *
+ * Desteklenen Modlar (`SHAPE_MODE` / `OrbEngine.MODES`):
+ *  - `mode: 0` | `shape: "crown"`                 — Kepler-442b (Porselen Kemer)
+ *  - `mode: 1` | `shape: "eclipse-horizon"`       — Aurelia IX (Tutulma Ufku)
+ *  - `mode: 2` | `shape: "orbital-constellation"` — Nyx-901 (Işık Yörüngesi)
+ *  - `mode: 3` | `shape: "prism-ring"`            — Lyra-7c (Kıvrımlı Prizma Halkası)
+ *  - `mode: 4` | `shape: "journal-cover"`         — Parametrik Üretken 3D Journal Kapağı
+ *
+ * @typedef {[number, number, number]} RgbTuple  0..1 aralığında RGB renk üçlüsü
+ *
+ * @typedef {Object} OrbRegisterOptions
+ * @property {number}   [mode]                  Açık shader mod numarası (0..4). Belirtilirse `shape` değerini geçersiz kılar.
+ * @property {string}   [shape="crown"]         Semantik şekil adı: `"crown" | "eclipse-horizon" | "orbital-constellation" | "prism-ring" | "journal-cover"`.
+ * @property {RgbTuple[]} [colors]              4 adet `0..1` aralığında RGB vektörü (`uColor0..uColor3`).
+ * @property {number|string} [seed=1.5]         Deterministik form ve doku tohumu (sayı veya otomatik hashlenen metin).
+ * @property {number}   [grain=0.016]           Mikro analog film greni yoğunluğu (`0..0.12`).
+ * @property {number}   [speed=0.34]            Zaman çarpanı (`0` verilirse hareket durur).
+ * @property {number}   [fps]                   Hedef kare hızı (`journal-cover` için varsayılan `24`, heykeller için `60`).
+ * @property {boolean}  [adaptiveDpr]           CSS kutu boyutuna göre uyarlanabilir DPR ölçekleme (`journal-cover` için varsayılan `true`, açık `width`/`height` HTML özniteliği taşıyan heykeller için `false`).
+ * @property {number}   [maxDpr]                Uyarlanabilir DPR üst sınırı (`journal-cover` için `1.35`, heykeller için donanıma göre `1.25–1.75`).
+ * @property {boolean}  [interactive=true]      İşaretçi (`pointermove`) ile `uTilt` ışık/açı tepkisi.
+ * @property {Element}  [hoverTarget]           İşaretçi olaylarının dinleneceği kapsayıcı (varsayılan: `canvas`).
+ * @property {boolean}  [static=false]          `true` ise yalnızca tek statik kare çizer (döngüye katılmaz).
+ *
+ * @typedef {Object} OrbRegistration
+ * @property {HTMLCanvasElement} canvas
+ * @property {number} mode
+ * @property {number} seed
+ * @property {number} fps
+ * @property {boolean} visible
+ * @property {boolean} rendered
+ *
+ * Performans & Yaşam Döngüsü Sözleşmesi:
+ * - Tek WebGL context (`720×720`) paylaşılır; ekstra WebGL context açılmaz.
+ * - `IntersectionObserver` (`rootMargin: "160px"`) ile görünmeyen canvas'larda GPU işi durdurulur.
+ * - `journal-cover` yalnız görünürken ve düşük kare hızında (`~24 fps`), `prefers-reduced-motion: reduce` aktifken tüm sahneler tek statik kare olarak çizilir.
+ * - `webglcontextlost` / `webglcontextrestored` olayları otomatik kurtarılır.
+ * - SPA rota değişimlerinde `engine.unregister(canvas)` (veya DOM'dan ayrılan düğümler için otomatik temizlik) observer ve event dinleyicilerini serbest bırakır.
  */
+
+export const SHAPE_MODE = Object.freeze({
+  crown: 0,
+  "eclipse-horizon": 1,
+  "orbital-constellation": 2,
+  "prism-ring": 3,
+  "journal-cover": 4
+});
+
+const DEFAULT_COLORS = [
+  [1.0, 1.0, 1.0],
+  [0.8, 0.75, 1.0],
+  [0.14, 0.46, 1.0],
+  [0.54, 0.86, 1.0]
+];
 
 const VERTEX_SHADER = `
   attribute vec2 aPosition;
@@ -90,7 +142,7 @@ const FRAGMENT_SHADER = `
   }
 
   // =========================================================================
-  // MODE 0: KOMPAKT, SADE ÜST KENAR 3D PORSELEN-SAFİR KEMERİ
+  // MODE 0: KOMPAKT, SADE ÜST KENAR 3D PORSELEN-SAFİR KEMERİ (Kepler-442b)
   // =========================================================================
   float mapSimpleCrown(vec3 p, float t) {
     p.xz = rot2(uTilt.x * 0.22) * p.xz;
@@ -226,53 +278,44 @@ const FRAGMENT_SHADER = `
 
   // =========================================================================
   // MODE 2: 8 MERMER DOKULU, PRİZMATİK HALELİ 3D YÖRÜNGE TAKIMYILDIZI (Nyx-901)
-  // Eşmerkezli yörünge düzeni, yumuşak prizmatik hale ve sıvı mermer 3D küreler
   // =========================================================================
   void getConstellationPalette(int idx, out vec3 cDark, out vec3 cMid, out vec3 cLight, out vec3 cHalo) {
     if (idx == 0) {
-      // Buzul Safir & Bulut Beyazı
       cDark  = vec3(0.11, 0.36, 0.88);
       cMid   = vec3(0.36, 0.67, 1.00);
       cLight = vec3(0.95, 0.98, 1.00);
       cHalo  = vec3(0.45, 0.74, 1.00);
     } else if (idx == 1) {
-      // Solar Mercan & Erimiş Kehribar
       cDark  = vec3(0.84, 0.20, 0.08);
       cMid   = vec3(1.00, 0.42, 0.14);
       cLight = vec3(1.00, 0.84, 0.62);
       cHalo  = vec3(1.00, 0.48, 0.24);
     } else if (idx == 2) {
-      // Lavanta Alacakaranlık & Şeftali Altın
       cDark  = vec3(0.50, 0.46, 0.78);
       cMid   = vec3(1.00, 0.62, 0.26);
       cLight = vec3(0.92, 0.90, 1.00);
       cHalo  = vec3(0.82, 0.64, 0.94);
     } else if (idx == 3) {
-      // Mandalina İnci & Sıcak Kalsit
       cDark  = vec3(0.88, 0.28, 0.09);
       cMid   = vec3(1.00, 0.52, 0.18);
       cLight = vec3(1.00, 0.92, 0.82);
       cHalo  = vec3(1.00, 0.58, 0.30);
     } else if (idx == 4) {
-      // Derin Kobalt & Şeftali Kıvılcım
       cDark  = vec3(0.09, 0.24, 0.74);
       cMid   = vec3(0.22, 0.52, 0.98);
       cLight = vec3(1.00, 0.67, 0.54);
       cHalo  = vec3(0.34, 0.58, 1.00);
     } else if (idx == 5) {
-      // Orkide Gül & İnci Şampanya
       cDark  = vec3(0.50, 0.26, 0.72);
       cMid   = vec3(0.92, 0.44, 0.74);
       cLight = vec3(1.00, 0.85, 0.86);
       cHalo  = vec3(0.92, 0.52, 0.82);
     } else if (idx == 6) {
-      // Kadife Gece-Çivit & Nane Prizma
       cDark  = vec3(0.06, 0.11, 0.30);
       cMid   = vec3(0.18, 0.30, 0.84);
       cLight = vec3(0.54, 0.95, 0.86);
       cHalo  = vec3(0.36, 0.44, 0.96);
     } else {
-      // Biyolüminesans Yeşim & Deniz Köpüğü
       cDark  = vec3(0.04, 0.38, 0.42);
       cMid   = vec3(0.12, 0.82, 0.66);
       cLight = vec3(0.68, 1.00, 0.88);
@@ -285,7 +328,6 @@ const FRAGMENT_SHADER = `
     p.x *= uAspect.x;
     float t = uTime;
 
-    // Tüm küreler için tek geçişte yörünge konumu ve yumuşak prizmatik dış hale
     float orbitR = 0.685;
     float baseOrbR = 0.162;
     float orbitSpin = t * 0.14 + uTilt.x * 0.08;
@@ -316,12 +358,10 @@ const FRAGMENT_SHADER = `
       vec3 cD, cM, cL, cH;
       getConstellationPalette(i, cD, cM, cL, cH);
 
-      // Saf beyaza yumuşak dağılan prizmatik hale
       float h = exp(-max(d, 0.0) * 12.5) * (0.34 + prox * 0.18);
       haloAccum += cH * h;
       haloWeight += h;
 
-      // Yumuşak kenar anti-aliasing için hafif dış eşik (0.014)
       if (d < 0.014) {
         hitIdx = i;
         hitLocal = local;
@@ -341,7 +381,6 @@ const FRAGMENT_SHADER = `
       return vec4(clamp(bgHaloCol, 0.0, 1.0), a);
     }
 
-    // 3D Analitik Küre Yüzeyi & Sıvı Mermer Shader
     vec2 u = hitLocal / hitR;
     float r2 = dot(u, u);
     float z = sqrt(max(0.0, 1.0 - min(r2, 1.0)));
@@ -352,13 +391,11 @@ const FRAGMENT_SHADER = `
     sp.xz = rot2(t * (0.28 + 0.04 * mod(fi, 3.0)) + fi * 1.37 + uTilt.x * 0.35) * sp.xz;
     sp.yz = rot2(sin(t * 0.24 + fi) * 0.32 - uTilt.y * 0.35) * sp.yz;
 
-    // İki katmanlı pürüzsüz sıvı mermer ve ipek kırılım girdabı
     vec3 seedOff = vec3(fi * 3.17 + uSeed, fi * 1.93, -t * 0.14);
     float w1 = fbm3(sp * 1.18 + seedOff);
     float w2 = fbm3(sp * 1.38 + vec3(w1 * 1.55, -w1 * 1.25, t * 0.16 + fi * 2.1));
     float swirl = fbm3(sp * 1.48 + vec3(w2 * 1.45, w1 * 1.15, fi * 0.91));
 
-    // İpeksi iç kırılım şeridi
     float ribbon = sin((sp.x * 2.1 + sp.y * 1.5) + w2 * 3.6 - t * 0.40) * 0.5 + 0.5;
 
     vec3 cDark, cMid, cLight, cHalo;
@@ -367,7 +404,6 @@ const FRAGMENT_SHADER = `
     vec3 col = mix(cDark, cMid, smoothstep(0.22, 0.78, swirl * 0.66 + ribbon * 0.42));
     col = mix(col, cLight, smoothstep(0.54, 0.88, w2 * 0.74 + ribbon * 0.34) * 0.90);
 
-    // 3D Stüdyo Aydınlatması: kadife hacim + optik cam Fresnel + parlak specular
     vec3 keyL = normalize(vec3(-0.46 + uTilt.x * 0.25, 0.62 - uTilt.y * 0.25, 0.80));
     vec3 rimL = normalize(vec3(0.55, -0.45, 0.50));
     vec3 vd = vec3(0.0, 0.0, 1.0);
@@ -375,21 +411,17 @@ const FRAGMENT_SHADER = `
     float diff = clamp((dot(n, keyL) + 0.58) / 1.58, 0.0, 1.0);
     col = mix(col * 0.78, col * 1.12, smoothstep(0.0, 1.0, diff));
 
-    // Prizmatik kenar ışıması
     float fresnel = pow(clamp(1.0 - z, 0.0, 1.0), 2.2);
     vec3 rimTint = mix(cHalo, vec3(1.0), 0.48);
     col = mix(col, rimTint, fresnel * (0.62 + hitProx * 0.16));
 
-    // Alt-sağ yumuşak dolgu yansıması + keskin stüdyo cam parlaması
     col += cLight * max(dot(n, rimL), 0.0) * 0.14;
     float spec = pow(max(dot(n, normalize(keyL + vd)), 0.0), 34.0);
     float specSoft = pow(max(dot(n, normalize(keyL + vd)), 0.0), 10.0);
     col += vec3(1.0) * (spec * 0.42 + specSoft * 0.12);
 
-    // İnce analog mikro-gren
     col += vec3(filmGrain(uv, floor(t * 8.0)) * uGrain);
 
-    // Küre ile dış prizmatik hale arasında pürüzsüz geçiş (anti-aliased ve kadife kenar)
     float sphereMask = 1.0 - smoothstep(-0.010, 0.012, hitEdge);
     vec3 finalCol = mix(bgHaloCol, col, sphereMask);
     float finalAlpha = clamp(mix(bgHaloAlpha, 1.0, sphereMask), 0.0, 1.0);
@@ -397,23 +429,293 @@ const FRAGMENT_SHADER = `
     return vec4(clamp(finalCol, 0.0, 1.0), finalAlpha);
   }
 
+  // =========================================================================
+  // MODE 3: KIVRIMLI 3D PRİZMA HALKASI & MERKEZ İNCİ (Lyra-7c)
+  // =========================================================================
+  float mapPrismRing(vec3 p, float t) {
+    p.xz = rot2(t * 0.24 + uTilt.x * 0.34) * p.xz;
+    p.yz = rot2(0.46 + sin(t * 0.32) * 0.12 - uTilt.y * 0.28) * p.yz;
+
+    float theta = atan(p.z, p.x);
+    vec2 q = vec2(length(p.xz) - 0.62, p.y);
+    q = rot2(theta * 1.5 + t * 0.42) * q;
+
+    vec2 aq = abs(q);
+    float triPrism = max(aq.x * 0.866025 + q.y * 0.5, -q.y) - 0.145;
+    float roundCore = length(max(aq - vec2(0.075, 0.075), 0.0)) - 0.095;
+    float ring = mix(triPrism, roundCore, 0.52) + sin(theta * 3.0 - t * 0.65) * 0.014;
+
+    float pearl = length(p - vec3(0.0, sin(t * 0.72) * 0.04, 0.0)) - (0.145 + sin(t * 0.9) * 0.008);
+    return smin(ring, pearl, 0.06);
+  }
+
+  vec3 calcPrismRingNormal(vec3 p, float t) {
+    vec2 e = vec2(0.009, -0.009);
+    return normalize(
+      e.xyy * mapPrismRing(p + e.xyy, t) +
+      e.yyx * mapPrismRing(p + e.yyx, t) +
+      e.yxy * mapPrismRing(p + e.yxy, t) +
+      e.xxx * mapPrismRing(p + e.xxx, t)
+    );
+  }
+
+  vec4 renderPrismRing(vec2 uv) {
+    vec2 p = (uv - 0.5) * 2.0;
+    p.x *= uAspect.x;
+    float t = uTime;
+
+    vec3 ro = vec3(0.0, 0.02, 3.05);
+    vec3 rd = normalize(vec3(p, -2.25));
+
+    float dist = 0.0;
+    float minD = 10.0;
+    bool hit = false;
+    vec3 pos = ro;
+
+    for (int i = 0; i < 30; i++) {
+      pos = ro + rd * dist;
+      float d = mapPrismRing(pos, t);
+      minD = min(minD, d);
+      if (d < 0.006) { hit = true; break; }
+      dist += d * 0.78;
+      if (dist > 5.0) break;
+    }
+
+    float frameFade = 1.0 - smoothstep(0.84, 1.05, length(p / vec2(max(uAspect.x, 1.0), 1.0)));
+
+    if (!hit) {
+      float aura = exp(-max(minD, 0.0) * 5.6) * 0.34 * frameFade;
+      if (aura <= 0.002) discard;
+      vec3 auraCol = mix(uColor1, uColor3, 0.5 + 0.5 * sin(p.x * 1.4 + p.y));
+      return vec4(clamp(mix(auraCol, vec3(1.0), 0.25), 0.0, 1.0), aura);
+    }
+
+    vec3 n = calcPrismRingNormal(pos, t);
+    vec3 vd = -rd;
+
+    float f1 = fbm3(pos * 1.45 + vec3(uSeed, t * 0.14, -t * 0.10));
+    float angleBand = sin(atan(pos.z, pos.x) * 2.0 + pos.y * 3.2 - t * 0.45) * 0.5 + 0.5;
+    float ndv = clamp(dot(n, vd), 0.0, 1.0);
+
+    vec3 col = mix(uColor0, uColor1, smoothstep(0.16, 0.82, f1 * 0.62 + angleBand * 0.46));
+    col = mix(col, uColor2, smoothstep(0.38, 0.88, angleBand * 0.72 + (1.0 - ndv) * 0.36) * 0.84);
+    col = mix(col, uColor3, smoothstep(0.45, 0.95, 1.0 - ndv) * 0.62);
+
+    vec3 keyL = normalize(vec3(-0.44 + uTilt.x * 0.28, 0.68 - uTilt.y * 0.26, 0.82));
+    vec3 rimL = normalize(vec3(0.58, -0.42, 0.52));
+
+    float diff = clamp((dot(n, keyL) + 0.58) / 1.58, 0.0, 1.0);
+    col = mix(col * 0.82, col * 1.12, diff);
+
+    float fresnel = pow(1.0 - ndv, 2.15);
+    col = mix(col, mix(uColor3, vec3(1.0), 0.56), fresnel * 0.74);
+    col += uColor2 * max(dot(n, rimL), 0.0) * 0.16;
+
+    float spec = pow(max(dot(n, normalize(keyL + vd)), 0.0), 38.0);
+    float sheen = pow(max(dot(n, normalize(keyL + vd)), 0.0), 9.0);
+    col += vec3(1.0) * (spec * 0.48 + sheen * 0.14);
+    col += vec3(filmGrain(uv, floor(t * 9.0)) * uGrain);
+
+    float alpha = mix(0.82, 1.0, smoothstep(0.0, 0.24, ndv)) * frameFade;
+    return vec4(clamp(col, 0.0, 1.0), alpha);
+  }
+
+  // =========================================================================
+  // MODE 4: JOURNAL ÜRETKEN 3D IŞIK KAPAĞI (journal-cover)
+  // Her yazı için uSeed + 4 renk ile benzersiz, saf beyaza uyumlu 3D form
+  // =========================================================================
+  float sdTorusZ(vec3 p, vec2 t) {
+    vec2 q = vec2(length(p.xy) - t.x, p.z);
+    return length(q) - t.y;
+  }
+
+  float mapJournalCover(vec3 p, float t, float s1, float s2, float s3, float s4) {
+    float spanX = mix(1.0, 1.32, clamp((uAspect.x - 1.25) * 0.65, 0.0, 1.0));
+
+    p.xz = rot2((s3 - 0.5) * 0.6 + uTilt.x * 0.24 + sin(t * 0.35) * 0.08) * p.xz;
+    p.yz = rot2((s4 - 0.5) * 0.4 - uTilt.y * 0.20 + cos(t * 0.30) * 0.06) * p.yz;
+
+    // 1. Ana sıvı cam gövde
+    vec3 c0 = vec3((s1 - 0.5) * 0.72 * spanX, (s2 - 0.5) * 0.28, 0.04);
+    vec3 q0 = p - c0;
+    q0.xy = rot2((s1 - 0.5) * 1.4 + t * 0.18) * q0.xy;
+    float d0 = length(q0 * vec3(mix(0.72, 1.05, s2), mix(0.84, 1.15, s3), 1.0)) - mix(0.36, 0.46, s4);
+
+    // 2. Karşı ağırlık küresi (akışkan köprü)
+    vec3 c1 = vec3(
+      -c0.x * 0.85 + sin(t * 0.48 + s2 * 6.2831) * 0.07,
+      -c0.y * 0.75 + cos(t * 0.44 + s1 * 6.2831) * 0.06,
+      -0.06
+    );
+    float d1 = length((p - c1) * vec3(0.92, 1.04, 1.0)) - mix(0.24, 0.35, 1.0 - s1);
+
+    // 3. Eğik optik halka / prizma yayı
+    vec3 q2 = p - vec3((s4 - 0.5) * 0.25 * spanX, (s1 - 0.5) * 0.14, 0.0);
+    q2.xy = rot2(s3 * 3.14159 + t * 0.14) * q2.xy;
+    q2.yz = rot2(0.88 + s2 * 0.65) * q2.yz;
+    float ringR = mix(0.46, 0.68, s4);
+    float ringTube = mix(0.055, 0.095, s1);
+    float d2 = sdTorusZ(q2, vec2(ringR, ringTube));
+
+    float blendMain = smin(d0, d1, mix(0.34, 0.54, s3));
+    return smin(blendMain, d2, mix(0.14, 0.26, s2));
+  }
+
+  vec3 calcJournalNormal(vec3 p, float t, float s1, float s2, float s3, float s4) {
+    vec2 e = vec2(0.014, -0.014);
+    return normalize(
+      e.xyy * mapJournalCover(p + e.xyy, t, s1, s2, s3, s4) +
+      e.yyx * mapJournalCover(p + e.yyx, t, s1, s2, s3, s4) +
+      e.yxy * mapJournalCover(p + e.yxy, t, s1, s2, s3, s4) +
+      e.xxx * mapJournalCover(p + e.xxx, t, s1, s2, s3, s4)
+    );
+  }
+
+  vec4 renderJournalCover(vec2 uv) {
+    float s1 = fract(sin(uSeed * 12.9898 + 1.13) * 43758.5453);
+    float s2 = fract(sin(uSeed * 78.2330 + 3.71) * 24634.6345);
+    float s3 = fract(sin(uSeed * 39.4250 + 6.47) * 19532.4123);
+    float s4 = fract(sin(uSeed * 91.1130 + 8.29) * 51234.8765);
+
+    vec2 p = (uv - 0.5) * 2.0;
+    p.x *= uAspect.x;
+    float t = uTime;
+
+    // Geniş kartlarda (16:10, 21:9) dikey kırpılmayı önleyen zarif ölçek
+    float camScale = mix(0.95, 0.86, clamp((uAspect.x - 1.4) * 0.55, 0.0, 1.0));
+    vec3 ro = vec3(0.0, 0.0, 2.85 / camScale);
+    vec3 rd = normalize(vec3(p, -2.18));
+
+    float dist = 0.0;
+    float minD = 10.0;
+    bool hit = false;
+    vec3 pos = ro;
+
+    for (int i = 0; i < 20; i++) {
+      pos = ro + rd * dist;
+      float d = mapJournalCover(pos, t, s1, s2, s3, s4);
+      minD = min(minD, d);
+      if (d < 0.008) { hit = true; break; }
+      dist += d * 0.88;
+      if (dist > 4.6) break;
+    }
+
+    // Dış kenarlarda saf beyaza yumuşak dağılma
+    vec2 edgeCoord = abs(uv - 0.5) * 2.0;
+    float edgeMask = (1.0 - smoothstep(0.68, 1.0, edgeCoord.x)) * (1.0 - smoothstep(0.68, 1.0, edgeCoord.y));
+
+    // Tohum açılı ipeksi atmosferik şerit (arka plan ışık tülü)
+    float flowAngle = s3 * 3.14159;
+    vec2 fp = rot2(flowAngle) * (uv - 0.5);
+    float ribbonField = exp(-abs(fp.y + sin(fp.x * 3.6 + s1 * 6.28 + t * 0.25) * 0.14) * 4.8);
+    vec3 veilCol = mix(uColor1, uColor3, smoothstep(-0.5, 0.5, fp.x));
+    veilCol = mix(veilCol, vec3(1.0), 0.32);
+
+    if (!hit) {
+      float aura = exp(-max(minD, 0.0) * 4.2) * 0.36;
+      float veilAlpha = clamp((aura + ribbonField * 0.15) * (0.35 + 0.65 * edgeMask), 0.0, 0.52);
+      if (veilAlpha <= 0.002) discard;
+      vec3 bgCol = mix(veilCol, uColor0, clamp(aura * 0.45, 0.0, 1.0));
+      bgCol += vec3(filmGrain(uv, floor(t * 6.0)) * uGrain * 0.65);
+      return vec4(clamp(bgCol, 0.0, 1.0), veilAlpha);
+    }
+
+    vec3 n = calcJournalNormal(pos, t, s1, s2, s3, s4);
+    vec3 vd = -rd;
+    float ndv = clamp(dot(n, vd), 0.0, 1.0);
+
+    float f1 = fbm3(pos * 1.25 + vec3(uSeed * 1.7, t * 0.12, -t * 0.09));
+    float wave = sin(dot(pos.xy, vec2(cos(flowAngle), sin(flowAngle))) * mix(2.2, 4.2, s4) + f1 * 3.2 - t * 0.35) * 0.5 + 0.5;
+
+    // 4 renkli üretken hacim harmanı (saf beyaz üzerinde aydınlık kalacak şekilde dengeli)
+    vec3 col = mix(uColor0, uColor1, smoothstep(0.14, 0.84, f1 * 0.72 + wave * 0.34));
+    col = mix(col, uColor2, smoothstep(0.32, 0.88, wave * 0.74 + (1.0 - ndv) * 0.28) * 0.84);
+    col = mix(col, uColor3, smoothstep(0.42, 0.94, f1 * 0.55 + (1.0 - ndv) * 0.50) * 0.72);
+    col = mix(col, vec3(1.0), 0.08);
+
+    vec3 keyL = normalize(vec3(-0.46 + uTilt.x * 0.28, 0.64 - uTilt.y * 0.26, 0.82));
+    vec3 rimL = normalize(vec3(0.55, -0.45, 0.48));
+    float diff = clamp((dot(n, keyL) + 0.58) / 1.58, 0.0, 1.0);
+    col = mix(col * 0.84, col * 1.12, diff);
+
+    float fresnel = pow(1.0 - ndv, 2.0);
+    col = mix(col, mix(uColor3, vec3(1.0), 0.60), fresnel * 0.72);
+    col += uColor1 * max(dot(n, rimL), 0.0) * 0.14;
+
+    float spec = pow(max(dot(n, normalize(keyL + vd)), 0.0), 32.0);
+    float sheen = pow(max(dot(n, normalize(keyL + vd)), 0.0), 8.0);
+    col += vec3(1.0) * (spec * 0.42 + sheen * 0.14);
+    col += vec3(filmGrain(uv, floor(t * 7.0)) * uGrain);
+
+    float softEdge = smoothstep(0.0, 0.24, ndv);
+    vec3 outCol = mix(veilCol, col, softEdge);
+    float outAlpha = clamp(mix(0.36, 0.98, softEdge) * (0.45 + 0.55 * edgeMask), 0.0, 1.0);
+    return vec4(clamp(outCol, 0.0, 1.0), outAlpha);
+  }
+
   void main() {
     if (uMode < 0.5) {
       gl_FragColor = renderCrown(vUv);
     } else if (uMode < 1.5) {
       gl_FragColor = renderEclipseHorizon(vUv);
-    } else {
+    } else if (uMode < 2.5) {
       gl_FragColor = renderOrbitalConstellation(vUv);
+    } else if (uMode < 3.5) {
+      gl_FragColor = renderPrismRing(vUv);
+    } else {
+      gl_FragColor = renderJournalCover(vUv);
     }
   }
 `;
 
+function hashSeed(seed) {
+  if (typeof seed === "number" && Number.isFinite(seed)) return seed;
+  if (typeof seed === "string" && seed.length > 0) {
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return ((h >>> 0) % 10000) / 1000 + 1.0;
+  }
+  return 1.5;
+}
+
+function normalizeColors(colors) {
+  const out = [];
+  for (let i = 0; i < 4; i++) {
+    const src = Array.isArray(colors) && Array.isArray(colors[i]) ? colors[i] : DEFAULT_COLORS[i];
+    out.push([
+      Math.max(0, Math.min(1, Number(src[0]) || 0)),
+      Math.max(0, Math.min(1, Number(src[1]) || 0)),
+      Math.max(0, Math.min(1, Number(src[2]) || 0))
+    ]);
+  }
+  return out;
+}
+
+function resolveMode(opts) {
+  if (typeof opts.mode === "number" && Number.isFinite(opts.mode)) {
+    return opts.mode;
+  }
+  if (typeof opts.shape === "string" && opts.shape in SHAPE_MODE) {
+    return SHAPE_MODE[opts.shape];
+  }
+  return 0;
+}
+
 export class OrbEngine {
+  static MODES = SHAPE_MODE;
+
   constructor() {
     this.items = new Map();
     this.rafId = null;
     this.startTime = performance.now();
-    this.prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.motionQuery =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+    this.prefersReducedMotion = Boolean(this.motionQuery?.matches);
     this.glSupported = false;
 
     this.glCanvas = document.createElement("canvas");
@@ -428,16 +730,35 @@ export class OrbEngine {
 
     this.glCanvas.addEventListener("webglcontextrestored", () => {
       this._initWebGL();
-      this._renderAllStatic();
-      this.start();
+      this._renderVisibleStatic();
+      if (!this.prefersReducedMotion) this.start();
     });
 
+    if (this.motionQuery) {
+      const onMotionChange = (e) => {
+        this.prefersReducedMotion = e.matches;
+        if (e.matches) {
+          this.stop();
+          this._renderVisibleStatic();
+        } else {
+          this.start();
+        }
+      };
+      if (typeof this.motionQuery.addEventListener === "function") {
+        this.motionQuery.addEventListener("change", onMotionChange);
+      }
+    }
+
     this._initWebGL();
-    this._initObserver();
+    this._initObservers();
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.stop();
-      else this.start();
+      if (document.hidden) {
+        this.stop();
+      } else {
+        this._renderVisibleStatic(true);
+        this.start();
+      }
     });
   }
 
@@ -505,7 +826,7 @@ export class OrbEngine {
     return s;
   }
 
-  _initObserver() {
+  _initObservers() {
     this.observer = new IntersectionObserver(
       (entries) => {
         let hasNewlyVisible = false;
@@ -514,8 +835,9 @@ export class OrbEngine {
           if (!item) continue;
           item.visible = e.isIntersecting;
           if (e.isIntersecting) {
+            this._syncCanvasSize(item);
             hasNewlyVisible = true;
-            if (this.prefersReducedMotion && !item.rendered) {
+            if (!item.rendered || this.prefersReducedMotion || item.static) {
               this.renderSingle(item, (performance.now() - this.startTime) * 0.001);
             }
           }
@@ -526,35 +848,123 @@ export class OrbEngine {
       },
       { rootMargin: "160px" }
     );
+
+    if (typeof ResizeObserver === "function") {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const elapsed = (performance.now() - this.startTime) * 0.001;
+        for (const e of entries) {
+          const item = this.items.get(e.target);
+          if (!item) continue;
+          const resized = this._syncCanvasSize(item);
+          if (resized && item.visible && (this.prefersReducedMotion || item.static || !this.rafId)) {
+            this.renderSingle(item, elapsed);
+          }
+        }
+      });
+    } else {
+      this.resizeObserver = null;
+    }
   }
 
-  _renderAllStatic() {
+  _syncCanvasSize(st) {
+    if (!st.adaptiveDpr) return false;
+    const rect = st.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+
+    const rawDpr = window.devicePixelRatio || 1;
+    const hwCap =
+      typeof navigator !== "undefined" && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4
+        ? 1.25
+        : 1.75;
+    const modeCap = st.mode === 4 ? 1.35 : hwCap;
+    const maxDpr = typeof st.maxDpr === "number" ? st.maxDpr : modeCap;
+    const dpr = Math.max(1, Math.min(rawDpr, maxDpr));
+
+    let targetW = Math.round(rect.width * dpr);
+    let targetH = Math.round(rect.height * dpr);
+    const maxDim = this.glCanvas.width;
+    if (targetW > maxDim || targetH > maxDim) {
+      const scale = Math.min(maxDim / targetW, maxDim / targetH);
+      targetW = Math.max(1, Math.round(targetW * scale));
+      targetH = Math.max(1, Math.round(targetH * scale));
+    }
+
+    if (
+      Math.abs(st.canvas.width - targetW) > 1 ||
+      Math.abs(st.canvas.height - targetH) > 1
+    ) {
+      st.canvas.width = targetW;
+      st.canvas.height = targetH;
+      return true;
+    }
+    return false;
+  }
+
+  _renderVisibleStatic(onlyUnrendered = false) {
     const elapsed = (performance.now() - this.startTime) * 0.001;
     for (const st of this.items.values()) {
+      if (!st.visible) continue;
+      if (onlyUnrendered && st.rendered) continue;
       this.renderSingle(st, elapsed);
     }
   }
 
-  register(canvas, opts) {
+  /**
+   * Bir `<canvas>` öğesini WebGL motoruna kaydeder.
+   * Aynı `<canvas>` yeniden kaydedilirse önceki kayıt otomatik temizlenir.
+   *
+   * @param {HTMLCanvasElement} canvas
+   * @param {OrbRegisterOptions} [opts]
+   * @returns {OrbRegistration | null}
+   */
+  register(canvas, opts = {}) {
     if (!canvas) return null;
+    if (this.items.has(canvas)) {
+      this.unregister(canvas);
+    }
+
     const ctx = canvas.getContext("2d");
+    const mode = resolveMode(opts);
+    const isCover = mode === SHAPE_MODE["journal-cover"];
+    const hasExplicitDims = canvas.hasAttribute("width") && canvas.hasAttribute("height");
+    const adaptiveDpr = opts.adaptiveDpr ?? (isCover || !hasExplicitDims);
+
     const rect = canvas.getBoundingClientRect();
-    const inView = rect.bottom >= -160 && rect.top <= window.innerHeight + 160;
+    const inView =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.bottom >= -160 &&
+      rect.top <= window.innerHeight + 160;
+
     const st = {
       canvas,
       ctx,
-      mode: opts.mode ?? 0,
-      colors: opts.colors.map((c) => [...c]),
-      seed: opts.seed ?? 1.5,
-      grain: opts.grain ?? 0.016,
-      speed: opts.speed ?? 0.34,
+      mode,
+      colors: normalizeColors(opts.colors),
+      seed: hashSeed(opts.seed),
+      grain: typeof opts.grain === "number" ? opts.grain : isCover ? 0.014 : 0.016,
+      speed: typeof opts.speed === "number" ? opts.speed : isCover ? 0.24 : 0.34,
+      fps: typeof opts.fps === "number" ? opts.fps : isCover ? 24 : 60,
+      adaptiveDpr,
+      maxDpr: typeof opts.maxDpr === "number" ? opts.maxDpr : undefined,
+      static: Boolean(opts.static),
       tiltX: 0,
       tiltY: 0,
       targetTiltX: 0,
       targetTiltY: 0,
       visible: inView,
-      rendered: false
+      rendered: false,
+      lastRenderTime: 0
     };
+
+    if (adaptiveDpr) {
+      if (rect.width > 0 && rect.height > 0) {
+        this._syncCanvasSize(st);
+      } else if (isCover && canvas.width === 300 && canvas.height === 150) {
+        canvas.width = 640;
+        canvas.height = 400;
+      }
+    }
 
     if (opts.interactive !== false) {
       const targetEl = opts.hoverTarget || canvas;
@@ -579,12 +989,14 @@ export class OrbEngine {
 
     this.items.set(canvas, st);
     this.observer.observe(canvas);
+    this.resizeObserver?.observe(canvas);
+
     if (inView) {
       this.renderSingle(st, (performance.now() - this.startTime) * 0.001);
-      this.start();
-    } else {
+      if (!st.static) this.start();
+    } else if (!isCover) {
       const renderIdle = () => {
-        if (!st.visible) {
+        if (this.items.get(canvas) === st && !st.visible && !st.rendered) {
           this.renderSingle(st, (performance.now() - this.startTime) * 0.001);
         }
       };
@@ -594,27 +1006,78 @@ export class OrbEngine {
         setTimeout(renderIdle, 180);
       }
     }
+
     return st;
+  }
+
+  /**
+   * Bir `<canvas>` kaydını temizler; observer ve işaretçi dinleyicilerini kaldırır.
+   * SPA rota değişimlerinde eski görünümden kalan sahneler için çağrılır.
+   *
+   * @param {HTMLCanvasElement} canvas
+   * @returns {boolean}
+   */
+  unregister(canvas) {
+    const st = this.items.get(canvas);
+    if (!st) return false;
+
+    this.observer.unobserve(canvas);
+    this.resizeObserver?.unobserve(canvas);
+    st._clean?.();
+    this.items.delete(canvas);
+
+    let anyActive = false;
+    for (const item of this.items.values()) {
+      if (item.visible && !item.static) {
+        anyActive = true;
+        break;
+      }
+    }
+    if (!anyActive) {
+      this.stop();
+    }
+
+    return true;
   }
 
   start() {
     if (this.rafId !== null || this.prefersReducedMotion || document.hidden) return;
+
     const loop = (now) => {
       const elapsed = (now - this.startTime) * 0.001;
-      let anyVisible = false;
+      let anyActive = false;
+
       for (const st of this.items.values()) {
-        if (!st.visible) continue;
-        anyVisible = true;
+        if (!st.canvas.isConnected) {
+          this.unregister(st.canvas);
+          continue;
+        }
+        if (!st.visible || st.static) continue;
+        anyActive = true;
+
+        const tiltDelta = Math.abs(st.targetTiltX - st.tiltX) + Math.abs(st.targetTiltY - st.tiltY);
         st.tiltX += (st.targetTiltX - st.tiltX) * 0.07;
         st.tiltY += (st.targetTiltY - st.tiltY) * 0.07;
+
+        const effectiveFps = tiltDelta > 0.01 && st.fps < 36 ? 36 : st.fps;
+        if (effectiveFps > 0 && effectiveFps < 58 && st.rendered) {
+          const minInterval = 1000 / effectiveFps;
+          if (now - st.lastRenderTime < minInterval) {
+            continue;
+          }
+        }
+
+        st.lastRenderTime = now;
         this.renderSingle(st, elapsed);
       }
-      if (!anyVisible) {
+
+      if (!anyActive) {
         this.rafId = null;
         return;
       }
       this.rafId = requestAnimationFrame(loop);
     };
+
     this.rafId = requestAnimationFrame(loop);
   }
 
@@ -629,11 +1092,15 @@ export class OrbEngine {
     const { canvas, ctx } = st;
     if (!ctx || canvas.width === 0 || canvas.height === 0) return;
     st.rendered = true;
+    st.lastRenderTime = performance.now();
 
     if (this.glSupported && this.gl && !this.gl.isContextLost()) {
       const gl = this.gl;
-      const w = Math.min(this.glCanvas.width, canvas.width);
-      const h = Math.min(this.glCanvas.height, canvas.height);
+      const glW = this.glCanvas.width;
+      const glH = this.glCanvas.height;
+      const scale = Math.min(1, glW / canvas.width, glH / canvas.height);
+      const w = Math.max(1, Math.round(canvas.width * scale));
+      const h = Math.max(1, Math.round(canvas.height * scale));
 
       gl.viewport(0, 0, w, h);
       gl.scissor(0, 0, w, h);
@@ -668,12 +1135,21 @@ export class OrbEngine {
     } else {
       const w = canvas.width;
       const h = canvas.height;
-      const rgb = (c) => `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`;
+      const rgba = (c, a) =>
+        `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`;
       ctx.clearRect(0, 0, w, h);
-      const grad = ctx.createRadialGradient(w * 0.4, h * 0.35, w * 0.05, w * 0.5, h * 0.5, Math.max(w, h) * 0.5);
-      grad.addColorStop(0, rgb(st.colors[0]));
-      grad.addColorStop(0.5, rgb(st.colors[1]));
-      grad.addColorStop(1, rgb(st.colors[2]));
+      const grad = ctx.createRadialGradient(
+        w * 0.42,
+        h * 0.36,
+        w * 0.04,
+        w * 0.5,
+        h * 0.5,
+        Math.max(w, h) * 0.48
+      );
+      grad.addColorStop(0, rgba(st.colors[0], 0.9));
+      grad.addColorStop(0.5, rgba(st.colors[1], 0.65));
+      grad.addColorStop(0.85, rgba(st.colors[2], 0.25));
+      grad.addColorStop(1, rgba(st.colors[3], 0.0));
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
     }

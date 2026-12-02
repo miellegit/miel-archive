@@ -1,6 +1,7 @@
 import { SITE_CONFIG, SCULPTURES } from "../config.js";
 import { INITIAL_NOTES } from "../data/posts.js";
 import { OrbEngine } from "./orbEngine.js";
+import { initJournalRouter } from "./journal.js";
 
 const googleFontsLink = document.getElementById("google-fonts-css");
 if (googleFontsLink) {
@@ -90,6 +91,15 @@ const engine = new OrbEngine();
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+const SCULPTURE_DOM_BINDINGS = [
+  { id: "kepler-442b", canvasId: "crown-canvas", hoverId: "kepler-442b", mode: 0, fallbackSeed: 1.4 },
+  { id: "aurelia-ix", canvasId: "crystal-canvas", hoverId: "crystal-stage", mode: 1, fallbackSeed: 3.9 },
+  { id: "nyx-901", canvasId: "constellation-canvas", hoverId: "constellation-stage", mode: 2, fallbackSeed: 8.5 },
+  { id: "lyra-7c", canvasId: "prism-canvas", hoverId: "prism-stage", mode: 3, fallbackSeed: 12.4 }
+];
+
+const registeredSculptureCanvases = new Set();
+let revealObserver = null;
 let activeNoteId = null;
 let closeTimer = null;
 let switchTimer = null;
@@ -98,6 +108,198 @@ let lastFocusedEl = null;
 
 function formatIndex(num) {
   return String(num).padStart(2, "0");
+}
+
+function unregisterSculptures() {
+  for (const canvas of registeredSculptureCanvases) {
+    engine.unregister(canvas);
+  }
+  registeredSculptureCanvases.clear();
+}
+
+function initSculptures() {
+  unregisterSculptures();
+  for (const binding of SCULPTURE_DOM_BINDINGS) {
+    const data = SCULPTURES.find((s) => s.id === binding.id);
+    const canvas = document.getElementById(binding.canvasId);
+    if (!data || !canvas) continue;
+    registeredSculptureCanvases.add(canvas);
+    engine.register(canvas, {
+      mode: binding.mode,
+      shape: data.shape,
+      colors: data.colors,
+      grain: data.grain,
+      speed: data.speed,
+      seed: typeof data.seed === "number" ? data.seed : binding.fallbackSeed,
+      hoverTarget: document.getElementById(binding.hoverId) || canvas
+    });
+  }
+}
+
+function refreshScrollReveal() {
+  const targets = document.querySelectorAll("[data-reveal]:not(.is-visible)");
+  if (prefersReducedMotion || typeof IntersectionObserver !== "function") {
+    targets.forEach((el) => el.classList.add("is-visible"));
+    return;
+  }
+
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+    );
+  }
+
+  targets.forEach((el) => revealObserver.observe(el));
+}
+
+function initScrollChromeAndParallax() {
+  const rootEl = document.documentElement;
+  const sideRailIndex = document.getElementById("side-rail-index");
+  const scrollCue = document.getElementById("hero-scroll-cue");
+  const navLinks = Array.from(document.querySelectorAll(".top-nav-bar [data-nav-key]"));
+  const totalSculptures = formatIndex(SCULPTURES.length);
+
+  const trackedSections = [
+    ...SCULPTURES.map((s) => ({
+      id: s.id,
+      navKey: "vitrin",
+      railText: `${s.index} / ${totalSculptures}`,
+      el: document.getElementById(s.id)
+    })),
+    {
+      id: "journal",
+      navKey: "journal",
+      railText: "JOURNAL",
+      el: document.getElementById("journal")
+    },
+    {
+      id: "hakkinda",
+      navKey: "hakkinda",
+      railText: "EGE · MİEL",
+      el: document.getElementById("hakkinda")
+    }
+  ].filter((sec) => sec.el);
+
+  const parallaxTargets = prefersReducedMotion
+    ? []
+    : Array.from(document.querySelectorAll("[data-parallax]"));
+
+  let maxScroll = Math.max(1, rootEl.scrollHeight - window.innerHeight);
+  let lastActiveId = document.body.dataset.activeSection || "";
+  let rafPending = false;
+
+  const updateMetrics = () => {
+    maxScroll = Math.max(1, rootEl.scrollHeight - window.innerHeight);
+  };
+
+  const applyFrame = () => {
+    rafPending = false;
+    const sy = window.scrollY;
+    document.body.classList.toggle("is-scrolled", sy > 24);
+
+    const routeType = document.body.dataset.route || "home";
+    if (routeType !== "article") {
+      const ratio = Math.max(0, Math.min(1, sy / maxScroll));
+      rootEl.style.setProperty("--scroll-progress", ratio.toFixed(4));
+    }
+
+    if (routeType !== "home") return;
+
+    if (scrollCue) scrollCue.classList.toggle("is-hidden", sy > 48);
+
+    const mid = window.innerHeight * 0.42;
+    let current = trackedSections[0];
+    if (maxScroll > 4 && sy >= maxScroll - 4) {
+      current = trackedSections[trackedSections.length - 1];
+    } else {
+      for (const sec of trackedSections) {
+        if (sec.el.getBoundingClientRect().top <= mid) current = sec;
+      }
+    }
+
+    if (current && current.id !== lastActiveId) {
+      lastActiveId = current.id;
+      document.body.dataset.activeSection = current.id;
+      if (sideRailIndex) sideRailIndex.textContent = current.railText;
+
+      for (const a of navLinks) {
+        const isActive = a.dataset.navKey === current.navKey;
+        a.classList.toggle("active", isActive);
+        if (isActive) {
+          a.setAttribute("aria-current", "location");
+        } else {
+          a.removeAttribute("aria-current");
+        }
+      }
+    }
+
+    if (parallaxTargets.length > 0) {
+      const vhHalf = window.innerHeight * 0.5;
+      for (const el of parallaxTargets) {
+        const speed = parseFloat(el.dataset.parallax || "0");
+        const rect = el.getBoundingClientRect();
+        const rel = rect.top + rect.height * 0.5 - vhHalf;
+        const offset = Math.max(-34, Math.min(34, (el.id === "crown-canvas" ? sy : rel) * speed));
+        el.style.setProperty("--parallax-y", `${offset.toFixed(1)}px`);
+      }
+    }
+  };
+
+  const scheduleUpdate = () => {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(applyFrame);
+  };
+
+  window.addEventListener("scroll", scheduleUpdate, { passive: true });
+  window.addEventListener(
+    "resize",
+    () => {
+      updateMetrics();
+      scheduleUpdate();
+    },
+    { passive: true }
+  );
+
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => {
+      updateMetrics();
+      scheduleUpdate();
+    });
+    ro.observe(document.body);
+  }
+
+  applyFrame();
+  return () => {
+    lastActiveId = "";
+    updateMetrics();
+    applyFrame();
+  };
+}
+
+function initMagneticPills() {
+  if (prefersReducedMotion || !canHover) return;
+
+  document.querySelectorAll("[data-magnetic]").forEach((el) => {
+    el.addEventListener("pointermove", (e) => {
+      const rect = el.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
+      el.style.setProperty("--mx", `${(nx * 3.8).toFixed(2)}px`);
+      el.style.setProperty("--my", `${(ny * 2.8).toFixed(2)}px`);
+    });
+    el.addEventListener("pointerleave", () => {
+      el.style.setProperty("--mx", "0px");
+      el.style.setProperty("--my", "0px");
+    });
+  });
 }
 
 function resetCopyState() {
@@ -162,173 +364,6 @@ async function copyActiveCoords() {
     copyBtn.classList.remove("is-copied");
     if (liveEl) liveEl.textContent = "";
   }, 1800);
-}
-
-function initScrollReveal() {
-  if (prefersReducedMotion) {
-    document.querySelectorAll("[data-reveal]").forEach((el) => el.classList.add("is-visible"));
-    return;
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      }
-    },
-    { threshold: 0.12, rootMargin: "0px 0px -32px 0px" }
-  );
-
-  document.querySelectorAll("[data-reveal]").forEach((el) => observer.observe(el));
-}
-
-function initScrollChromeAndParallax() {
-  const rootEl = document.documentElement;
-  const sideRailIndex = document.getElementById("side-rail-index");
-  const scrollCue = document.getElementById("hero-scroll-cue");
-  const totalFormatted = formatIndex(SCULPTURES.length);
-  const links = Array.from(document.querySelectorAll("[data-section-link]"));
-  const sections = SCULPTURES.map((s) => ({
-    ...s,
-    el: document.getElementById(s.id)
-  })).filter((s) => s.el);
-  const parallaxTargets = prefersReducedMotion
-    ? []
-    : Array.from(document.querySelectorAll("[data-parallax]"));
-
-  let maxScroll = Math.max(1, rootEl.scrollHeight - window.innerHeight);
-  let lastActiveId = document.body.dataset.activeSection || "";
-  let rafPending = false;
-
-  const updateMetrics = () => {
-    maxScroll = Math.max(1, rootEl.scrollHeight - window.innerHeight);
-  };
-
-  const applyFrame = () => {
-    rafPending = false;
-    const sy = window.scrollY;
-    const ratio = Math.max(0, Math.min(1, sy / maxScroll));
-    rootEl.style.setProperty("--scroll-progress", ratio.toFixed(4));
-    if (scrollCue) scrollCue.classList.toggle("is-hidden", sy > 48);
-
-    const mid = window.innerHeight * 0.45;
-    let current = sections[0];
-    if (maxScroll > 4 && sy >= maxScroll - 4) {
-      current = sections[sections.length - 1];
-    } else {
-      for (const sec of sections) {
-        if (sec.el.getBoundingClientRect().top <= mid) current = sec;
-      }
-    }
-    if (current && current.id !== lastActiveId) {
-      lastActiveId = current.id;
-      document.body.dataset.activeSection = current.id;
-      for (const a of links) {
-        const isActive = a.dataset.sectionLink === current.id;
-        a.classList.toggle("active", isActive);
-        if (isActive) {
-          a.setAttribute("aria-current", "location");
-        } else {
-          a.removeAttribute("aria-current");
-        }
-      }
-      if (sideRailIndex) sideRailIndex.textContent = `${current.index} / ${totalFormatted}`;
-    }
-
-    if (parallaxTargets.length > 0) {
-      const vhHalf = window.innerHeight * 0.5;
-      for (const el of parallaxTargets) {
-        const speed = parseFloat(el.dataset.parallax || "0");
-        const rect = el.getBoundingClientRect();
-        const rel = rect.top + rect.height * 0.5 - vhHalf;
-        const offset = Math.max(-34, Math.min(34, (el.id === "crown-canvas" ? sy : rel) * speed));
-        el.style.setProperty("--parallax-y", `${offset.toFixed(1)}px`);
-      }
-    }
-  };
-
-  const scheduleUpdate = () => {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(applyFrame);
-  };
-
-  window.addEventListener("scroll", scheduleUpdate, { passive: true });
-  window.addEventListener(
-    "resize",
-    () => {
-      updateMetrics();
-      scheduleUpdate();
-    },
-    { passive: true }
-  );
-
-  if (typeof ResizeObserver === "function") {
-    const ro = new ResizeObserver(() => {
-      updateMetrics();
-      scheduleUpdate();
-    });
-    ro.observe(document.body);
-  }
-
-  applyFrame();
-}
-
-function initMagneticPills() {
-  if (prefersReducedMotion || !canHover) return;
-
-  document.querySelectorAll("[data-magnetic]").forEach((el) => {
-    el.addEventListener("pointermove", (e) => {
-      const rect = el.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
-      el.style.setProperty("--mx", `${(nx * 3.8).toFixed(2)}px`);
-      el.style.setProperty("--my", `${(ny * 2.8).toFixed(2)}px`);
-    });
-    el.addEventListener("pointerleave", () => {
-      el.style.setProperty("--mx", "0px");
-      el.style.setProperty("--my", "0px");
-    });
-  });
-}
-
-function initSculptures() {
-  const [crownData, crystalData, ringedData] = SCULPTURES;
-
-  if (crownData) {
-    engine.register(document.getElementById("crown-canvas"), {
-      mode: 0,
-      colors: crownData.colors,
-      grain: crownData.grain,
-      speed: crownData.speed,
-      seed: 1.4,
-      hoverTarget: document.getElementById("kepler-442b")
-    });
-  }
-
-  if (crystalData) {
-    engine.register(document.getElementById("crystal-canvas"), {
-      mode: 1,
-      colors: crystalData.colors,
-      grain: crystalData.grain,
-      speed: crystalData.speed,
-      seed: 3.9,
-      hoverTarget: document.getElementById("crystal-stage")
-    });
-  }
-
-  if (ringedData) {
-    engine.register(document.getElementById("constellation-canvas"), {
-      mode: 2,
-      colors: ringedData.colors,
-      grain: ringedData.grain,
-      speed: ringedData.speed,
-      seed: 8.5,
-      hoverTarget: document.getElementById("constellation-stage")
-    });
-  }
 }
 
 function populateNote(note) {
@@ -438,7 +473,7 @@ function populateNote(note) {
 }
 
 function setBackgroundInert(isInert) {
-  const targets = document.querySelectorAll(".skip-link, .side-rail, #top-nav-bar, #top, .site-footer");
+  const targets = document.querySelectorAll(".skip-link, .side-rail, #top-nav-bar, #main-content, .site-footer");
   for (const el of targets) {
     if ("inert" in el) el.inert = isInert;
     if (isInert) {
@@ -506,7 +541,7 @@ function openNote(id, isSwitch = false) {
   });
 }
 
-function closeNote() {
+function closeNote({ immediate = false, restoreFocus: shouldRestoreFocus = true } = {}) {
   const modal = document.getElementById("reader-modal");
   if (!modal || modal.hidden || activeNoteId === null) return;
 
@@ -531,13 +566,13 @@ function closeNote() {
   activeNoteId = null;
 
   const restoreFocus = () => {
-    if (lastFocusedEl && lastFocusedEl.isConnected) {
+    if (shouldRestoreFocus && lastFocusedEl && lastFocusedEl.isConnected) {
       lastFocusedEl.focus({ preventScroll: true });
     }
     lastFocusedEl = null;
   };
 
-  if (prefersReducedMotion) {
+  if (immediate || prefersReducedMotion) {
     modal.hidden = true;
     restoreFocus();
     return;
@@ -664,11 +699,13 @@ function initInteractions() {
 }
 
 function initFootnotes() {
-  const [, aurelia, nyx] = SCULPTURES;
+  const [, aurelia, nyx, lyra] = SCULPTURES;
   const aureliaEl = document.getElementById("aurelia-footnote");
   if (aureliaEl && aurelia?.footnote) aureliaEl.textContent = aurelia.footnote;
   const nyxEl = document.getElementById("nyx-footnote");
   if (nyxEl && nyx?.footnote) nyxEl.textContent = nyx.footnote;
+  const lyraEl = document.getElementById("lyra-footnote");
+  if (lyraEl && lyra?.footnote) lyraEl.textContent = lyra.footnote;
 }
 
 function initFooter() {
@@ -705,10 +742,26 @@ function initFooter() {
   }
 }
 
-initSculptures();
-initScrollReveal();
-initScrollChromeAndParallax();
+const syncScrollChrome = initScrollChromeAndParallax();
 initMagneticPills();
 initInteractions();
 initFootnotes();
 initFooter();
+
+initJournalRouter({
+  engine,
+  prefersReducedMotion,
+  onBeforeHomeLeave: () => {
+    closeNote({ immediate: true, restoreFocus: false });
+    unregisterSculptures();
+  },
+  onAfterHomeEnter: () => {
+    initSculptures();
+    refreshScrollReveal();
+    syncScrollChrome?.();
+  },
+  onRouteRendered: () => {
+    refreshScrollReveal();
+    syncScrollChrome?.();
+  }
+});

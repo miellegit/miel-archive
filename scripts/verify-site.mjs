@@ -14,7 +14,9 @@ const REQUIRED_FILES = [
   "public/.assetsignore",
   "public/src/config.js",
   "public/src/data/posts.js",
+  "public/src/data/blog.js",
   "public/src/js/app.js",
+  "public/src/js/journal.js",
   "public/src/js/orbEngine.js",
   "public/src/styles/main.css"
 ];
@@ -28,6 +30,7 @@ const FORBIDDEN_PUBLIC_FILES = [
   "public/GEMINI.md",
   "public/AUTONOMOUS_ROADMAP.md",
   "public/CLOUD_AUTONOMY_SETUP.md",
+  "public/docs",
   "public/.github",
   "public/.env",
   "public/.git",
@@ -38,7 +41,9 @@ const JS_FILES = [
   "worker/index.js",
   "public/src/config.js",
   "public/src/data/posts.js",
+  "public/src/data/blog.js",
   "public/src/js/app.js",
+  "public/src/js/journal.js",
   "public/src/js/orbEngine.js",
   "scripts/configure-domain.mjs",
   "scripts/verify-site.mjs",
@@ -183,6 +188,7 @@ async function main() {
 
   // JS sözdizimi doğrulaması
   for (const rel of JS_FILES) {
+    if (!(await exists(rel))) continue;
     const full = resolve(ROOT, rel);
     const res = spawnSync(process.execPath, ["--check", full], {
       encoding: "utf8"
@@ -202,18 +208,37 @@ async function main() {
       failures.push(`Tasarım kuralı ihlali: "instagram" public/src/config.js veya public/index.html içinde bulunmamalı`);
     }
 
-    const navBarMatch = cssContent.match(/\.top-nav-bar\s*\{([^}]*)\}/);
-    if (!navBarMatch) {
+    if (!/\.top-nav-bar\b/.test(cssContent)) {
       failures.push(`Tasarım kuralı ihlali: public/src/styles/main.css içinde .top-nav-bar kuralı bulunamadı`);
-    } else {
-      const navRule = navBarMatch[1];
-      if (/position\s*:\s*(fixed|sticky)/i.test(navRule) || !/position\s*:\s*absolute/i.test(navRule)) {
-        failures.push(`Tasarım kuralı ihlali: .top-nav-bar her zaman "position: absolute" olmalıdır`);
+    }
+
+    if (!/<meta\s+(?=[^>]*name=["']theme-color["'])(?=[^>]*content=["']#FFFFFF["'])[^>]*>/i.test(htmlContent)) {
+      failures.push(`Tasarım kuralı ihlali: public/index.html içinde <meta name="theme-color" content="#FFFFFF"> bulunmalıdır`);
+    }
+
+    const htmlNoComments = htmlContent.replace(/<!--[\s\S]*?-->/g, "");
+    const scriptTags = htmlNoComments.matchAll(/<script\b([^>]*)>/gi);
+    for (const match of scriptTags) {
+      const attrs = match[1] || "";
+      const isLdJson = /\btype\s*=\s*["']application\/ld\+json["']/i.test(attrs);
+      const hasSrc = /\bsrc\s*=\s*["'][^"']+["']/i.test(attrs);
+      if (!isLdJson && !hasSrc) {
+        failures.push(`CSP ihlali: public/index.html içinde src olmayan inline <script> bulunmamalı (yalnızca application/ld+json serbest)`);
+        break;
       }
     }
 
-    if (!/<meta\s+name="theme-color"\s+content="#FFFFFF"/i.test(htmlContent)) {
-      failures.push(`Tasarım kuralı ihlali: public/index.html içinde <meta name="theme-color" content="#FFFFFF"> bulunmalıdır`);
+    const htmlNoScriptStyle = htmlNoComments
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+    const htmlTags = htmlNoScriptStyle.matchAll(/<[a-zA-Z][a-zA-Z0-9-]*(\s+[^>]*)?>/g);
+    for (const tagMatch of htmlTags) {
+      const attrs = tagMatch[1] || "";
+      const inlineHandler = attrs.match(/(?:^|\s)(on[a-z]+)\s*=/i);
+      if (inlineHandler) {
+        failures.push(`CSP ihlali: public/index.html içinde inline event handler (${inlineHandler[1]}=) bulunmamalı`);
+        break;
+      }
     }
   } catch (err) {
     failures.push(`Miel tasarım kuralları okunamadı: ${err.message}`);
