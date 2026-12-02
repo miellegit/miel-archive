@@ -2,9 +2,9 @@ name: Miel Autonomous 3D Evolution
 
 on:
   schedule:
-    - cron: '0 6 * * *'  # 09:00 Europe/Istanbul (UTC+3)
-    - cron: '0 10 * * *' # 13:00 Europe/Istanbul (UTC+3)
-    - cron: '0 14 * * *' # 17:00 Europe/Istanbul (UTC+3)
+    - cron: '17 6 * * *'  # 09:17 Europe/Istanbul (UTC+3)
+    - cron: '23 10 * * *' # 13:23 Europe/Istanbul (UTC+3)
+    - cron: '11 13 * * *' # 16:11 Europe/Istanbul (UTC+3)
   workflow_dispatch:
     inputs:
       custom_task:
@@ -73,6 +73,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
           CUSTOM_TASK: ${{ github.event.inputs.custom_task }}
         run: |
           if [ -n "$CUSTOM_TASK" ]; then
@@ -94,7 +95,7 @@ jobs:
             MODEL_ARGS=(--model "$GEMINI_MODEL")
           fi
 
-          gemini --prompt "$PROMPT" --approval-mode=yolo "${MODEL_ARGS[@]}"
+          gemini --skip-trust --prompt "$PROMPT" --approval-mode=yolo "${MODEL_ARGS[@]}"
 
       - name: Enforce protected files & LF line endings
         id: check_changes
@@ -130,6 +131,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
         run: |
           set +e
           (npm run verify && npm run deploy:dry-run && npm run qa) > /tmp/qa.log 2>&1
@@ -147,7 +149,7 @@ jobs:
               MODEL_ARGS=(--model "$GEMINI_MODEL")
             fi
 
-            gemini --prompt "$FIX_PROMPT" --approval-mode=yolo "${MODEL_ARGS[@]}"
+            gemini --skip-trust --prompt "$FIX_PROMPT" --approval-mode=yolo "${MODEL_ARGS[@]}"
             git checkout -- .github scripts/verify-site.mjs scripts/qa-browser.mjs worker/index.js public/_headers wrangler.jsonc || true
             npm run verify && npm run deploy:dry-run && npm run qa
           fi
