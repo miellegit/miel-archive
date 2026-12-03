@@ -69,37 +69,10 @@ function createEl(tag, className, textContent) {
   return el;
 }
 
-function rgbTupleToCss(tuple, fallback = "59, 123, 255") {
-  if (!Array.isArray(tuple) || tuple.length < 3) return `rgb(${fallback})`;
-  const r = Math.round(Math.max(0, Math.min(1, Number(tuple[0]) || 0)) * 255);
-  const g = Math.round(Math.max(0, Math.min(1, Number(tuple[1]) || 0)) * 255);
-  const b = Math.round(Math.max(0, Math.min(1, Number(tuple[2]) || 0)) * 255);
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
 function applyPostColorVars(target, post) {
   if (!target || !post) return;
   if (post.accentColor) target.style.setProperty("--post-accent", post.accentColor);
   if (post.accentRgb) target.style.setProperty("--post-accent-rgb", post.accentRgb);
-  const cols = post.cover?.colors;
-  if (Array.isArray(cols)) {
-    target.style.setProperty("--post-c0", rgbTupleToCss(cols[0], "244, 247, 255"));
-    target.style.setProperty("--post-c1", rgbTupleToCss(cols[1], post.accentRgb || "59, 123, 255"));
-    target.style.setProperty("--post-c2", rgbTupleToCss(cols[2], post.accentRgb || "124, 92, 255"));
-    target.style.setProperty("--post-c3", rgbTupleToCss(cols[3], "142, 200, 255"));
-  }
-}
-
-function createPaletteDots(colors) {
-  const wrap = createEl("div", "card-palette-dots");
-  wrap.setAttribute("aria-hidden", "true");
-  const list = Array.isArray(colors) && colors.length ? colors.slice(0, 4) : [];
-  for (const rgb of list) {
-    const dot = createEl("span", "card-palette-dot");
-    dot.style.backgroundColor = rgbTupleToCss(rgb);
-    wrap.appendChild(dot);
-  }
-  return wrap;
 }
 
 async function copyText(text) {
@@ -248,22 +221,16 @@ export function initJournalRouter({
     document.documentElement.style.removeProperty("--reading-progress");
     document.body.style.removeProperty("--post-accent");
     document.body.style.removeProperty("--post-accent-rgb");
-    document.body.style.removeProperty("--post-c0");
-    document.body.style.removeProperty("--post-c1");
-    document.body.style.removeProperty("--post-c2");
-    document.body.style.removeProperty("--post-c3");
     const spectrumBar = document.getElementById("scroll-spectrum-bar");
     if (spectrumBar) spectrumBar.classList.remove("is-article");
   }
 
   function buildJournalCard(post, canvasRegistry, options = {}) {
-    const { variant = "editorial", issueNumber = 1, delayIndex = 0 } = options;
-    const issueText = String(issueNumber).padStart(2, "0");
+    const { delayIndex = 0 } = options;
 
-    const card = createEl("a", `journal-card journal-card--${variant}`);
+    const card = createEl("a", "journal-card");
     card.href = `/blog/${post.slug}`;
     card.setAttribute("data-journal-card", "");
-    card.setAttribute("data-card-variant", variant);
     card.setAttribute("data-spa-link", "");
     card.setAttribute("data-reveal", "");
     if (delayIndex > 0 && delayIndex <= 3) {
@@ -275,52 +242,23 @@ export function initJournalRouter({
     const canvas = createEl("canvas", "journal-cover-canvas");
     canvas.setAttribute("aria-hidden", "true");
     media.appendChild(canvas);
-
-    media.appendChild(createEl("span", "journal-issue-badge", `NO. ${issueText}`));
-    media.appendChild(createEl("span", "journal-reading-badge", `${post.readingMinutes} dk okuma`));
-    if (post.cover?.colors) {
-      media.appendChild(createPaletteDots(post.cover.colors));
-    }
     card.appendChild(media);
 
     const body = createEl("div", "journal-card-body");
 
-    if (variant === "tinted") {
-      const wm = createEl("span", "journal-card-watermark", issueText);
-      wm.setAttribute("aria-hidden", "true");
-      body.appendChild(wm);
-    }
-
-    if (variant === "featured") {
-      const featEye = createEl("span", "mono-meta journal-featured-eyebrow", `ÖNE ÇIKAN · NO. ${issueText}`);
-      body.appendChild(featEye);
-    }
-
-    const metaRow = createEl("div", "journal-card-meta");
-    if (variant === "featured" && Array.isArray(post.tags) && post.tags.length > 1) {
-      const tagsWrap = createEl("div", "journal-card-tags");
-      for (const tag of post.tags.slice(0, 3)) {
-        tagsWrap.appendChild(createEl("span", "journal-card-tag", tag));
-      }
-      metaRow.appendChild(tagsWrap);
-    } else {
-      const primaryTag = (post.tags && post.tags[0]) || "Journal";
-      metaRow.appendChild(createEl("span", "journal-card-tag", primaryTag));
-    }
-    const timeEl = createEl("time", "mono-meta muted", formatTurkishDate(post.date));
+    const metaRow = createEl("div", "journal-card-meta mono-meta muted");
+    const primaryTag = (post.tags && post.tags[0]) || "Journal";
+    metaRow.appendChild(createEl("span", "", primaryTag));
+    metaRow.appendChild(createEl("span", "", " · "));
+    const timeEl = createEl("time", "", formatTurkishDate(post.date));
     timeEl.setAttribute("datetime", post.date);
     metaRow.appendChild(timeEl);
+    metaRow.appendChild(createEl("span", "", ` · ${post.readingMinutes} dk`));
 
     const titleEl = createEl("h3", "journal-card-title", post.title);
     const dekEl = createEl("p", "journal-card-dek", post.dek);
 
-    const cta = createEl("span", "journal-card-cta");
-    cta.appendChild(createEl("span", "", variant === "featured" ? "Makaleyi İncele" : "Yazıyı oku"));
-    const arrow = createEl("span", "cta-arrow", "→");
-    arrow.setAttribute("aria-hidden", "true");
-    cta.appendChild(arrow);
-
-    body.append(metaRow, titleEl, dekEl, cta);
+    body.append(metaRow, titleEl, dekEl);
     card.appendChild(body);
 
     canvasRegistry.add(canvas);
@@ -346,9 +284,8 @@ export function initJournalRouter({
     homeGrid.innerHTML = "";
 
     if (allPostsLink) {
-      const countText = String(JOURNAL_POSTS.length).padStart(2, "0");
       allPostsLink.innerHTML = "";
-      allPostsLink.appendChild(createEl("span", "", `Tüm yazılar (${countText})`));
+      allPostsLink.appendChild(createEl("span", "", "Tüm yazılar"));
       const arrow = createEl("span", "btn-arrow", "→");
       arrow.setAttribute("aria-hidden", "true");
       allPostsLink.appendChild(arrow);
@@ -357,10 +294,7 @@ export function initJournalRouter({
     const latestThree = JOURNAL_POSTS.slice(0, 3);
     const toRegister = [];
     latestThree.forEach((post, idx) => {
-      const variant = idx === 0 ? "featured" : "split";
       const { card, canvas } = buildJournalCard(post, homeCoverCanvases, {
-        variant,
-        issueNumber: idx + 1,
         delayIndex: idx
       });
       card.classList.add("is-visible");
@@ -381,41 +315,15 @@ export function initJournalRouter({
     view.setAttribute("data-journal-view", "index");
     view.setAttribute("aria-labelledby", "journal-index-title");
 
-    // Header (Editorial Masthead)
+    // Sade Header
     const header = createEl("header", "journal-index-header");
-    const mastheadAura = createEl("div", "journal-masthead-aura");
-    mastheadAura.setAttribute("aria-hidden", "true");
-    header.appendChild(mastheadAura);
-
-    const micro = createEl("div", "section-micro-header");
-    const dot = createEl("span", "micro-accent-dot dot-journal");
-    dot.setAttribute("aria-hidden", "true");
     const microLabel = createEl("span", "mono-meta muted", `JOURNAL · ${JOURNAL_META.author.toUpperCase()}`);
-    micro.append(dot, microLabel);
-
-    const titleRow = createEl("div", "journal-index-title-row");
-    const h1 = createEl("h1", "journal-index-title");
+    const h1 = createEl("h1", "journal-index-title", JOURNAL_META.title);
     h1.id = "journal-index-title";
     h1.tabIndex = -1;
-    h1.appendChild(document.createTextNode(`${JOURNAL_META.title} `));
-    const subSpan = createEl("span", "journal-title-sub serif-italic", "& teknik notlar");
-    h1.appendChild(subSpan);
-
-    const countPill = createEl("span", "journal-count-pill");
-    countPill.id = "journal-count-pill";
-    titleRow.append(h1, countPill);
-
     const desc = createEl("p", "journal-index-desc", JOURNAL_META.description);
 
-    const totalMinutes = JOURNAL_POSTS.reduce((acc, p) => acc + (Number(p.readingMinutes) || 0), 0);
-    const telemetry = createEl("div", "journal-telemetry-strip mono-meta muted");
-    telemetry.appendChild(createEl("span", "", "CİLT 02 · 2026"));
-    telemetry.appendChild(createEl("span", "spec-dot", "·"));
-    telemetry.appendChild(createEl("span", "", `${String(JOURNAL_POSTS.length).padStart(2, "0")} YAZI`));
-    telemetry.appendChild(createEl("span", "spec-dot", "·"));
-    telemetry.appendChild(createEl("span", "", `TOPLAM ${totalMinutes} DK OKUMA`));
-
-    header.append(micro, titleRow, desc, telemetry);
+    header.append(microLabel, h1, desc);
 
     // Filter bar
     const allTags = ["Tümü", ...collectTags()];
@@ -442,7 +350,6 @@ export function initJournalRouter({
     emptyBox.append(emptyTitle, emptyDesc, resetBtn);
 
     let currentTag = allTags.includes(activeTag) ? activeTag : "Tümü";
-    const BENTO_VARIANTS = ["featured", "editorial", "tinted", "compact", "editorial", "tinted"];
 
     function applyFilter(nextTag, updateUrl = false) {
       currentTag = allTags.includes(nextTag) ? nextTag : "Tümü";
@@ -460,10 +367,6 @@ export function initJournalRouter({
           ? JOURNAL_POSTS
           : JOURNAL_POSTS.filter((post) => Array.isArray(post.tags) && post.tags.includes(currentTag));
 
-      const useBento = currentTag === "Tümü" && filtered.length >= 6;
-      grid.classList.toggle("is-editorial-bento", useBento);
-
-      countPill.textContent = `${String(filtered.length).padStart(2, "0")} YAZI`;
       liveStatus.textContent =
         currentTag === "Tümü"
           ? `Toplam ${filtered.length} yazı listeleniyor.`
@@ -477,12 +380,7 @@ export function initJournalRouter({
         emptyBox.hidden = true;
         const toRegister = [];
         filtered.forEach((post, idx) => {
-          const originalIndex = JOURNAL_POSTS.indexOf(post);
-          const issueNumber = originalIndex >= 0 ? originalIndex + 1 : idx + 1;
-          const variant = useBento ? BENTO_VARIANTS[idx] || "editorial" : "editorial";
           const { card, canvas } = buildJournalCard(post, routeCoverCanvases, {
-            variant,
-            issueNumber,
             delayIndex: idx % 3
           });
           card.classList.add("is-visible");
@@ -499,19 +397,12 @@ export function initJournalRouter({
     }
 
     for (const tag of allTags) {
-      const btn = createEl("button", "tag-pill");
+      const btn = createEl("button", "tag-pill", tag);
       btn.type = "button";
       btn.dataset.tag = tag;
       btn.setAttribute("aria-pressed", tag === currentTag ? "true" : "false");
       if (tag === currentTag) btn.classList.add("is-active");
 
-      const tagCount =
-        tag === "Tümü"
-          ? JOURNAL_POSTS.length
-          : JOURNAL_POSTS.filter((p) => Array.isArray(p.tags) && p.tags.includes(tag)).length;
-
-      btn.appendChild(createEl("span", "", tag));
-      btn.appendChild(createEl("span", "tag-pill-count", String(tagCount).padStart(2, "0")));
       btn.addEventListener("click", () => applyFilter(tag, true));
       filterBar.appendChild(btn);
     }
@@ -575,19 +466,6 @@ export function initJournalRouter({
     coverCanvas.setAttribute("aria-hidden", "true");
     coverStage.appendChild(coverCanvas);
 
-    const coverCaption = createEl("div", "article-cover-caption");
-    coverCaption.setAttribute("aria-hidden", "true");
-    if (post.cover?.colors) coverCaption.appendChild(createPaletteDots(post.cover.colors));
-    const issueLabel = String(postIndex + 1).padStart(2, "0");
-    coverCaption.appendChild(
-      createEl(
-        "span",
-        "mono-meta",
-        `NO. ${issueLabel} · PROCEDURAL WEBGL · SEED ${post.cover?.seed ?? 1.5}`
-      )
-    );
-    coverStage.appendChild(coverCaption);
-
     hero.append(backLink, metaBar, h1, dek, coverStage);
 
     // Build headings & body blocks
@@ -600,12 +478,8 @@ export function initJournalRouter({
       if (block.type === "h2" && block.text) {
         const chapterIndex = headings.length;
         const id = slugifyHeading(block.text, chapterIndex);
-        const h2 = createEl("h2", "article-h2");
+        const h2 = createEl("h2", "article-h2", block.text);
         h2.id = id;
-        const numSpan = createEl("span", "article-h2-num mono-meta", String(chapterIndex + 1).padStart(2, "0"));
-        numSpan.setAttribute("aria-hidden", "true");
-        const textSpan = createEl("span", "article-h2-text", block.text);
-        h2.append(numSpan, textSpan);
         headings.push({ id, text: block.text, el: h2 });
         bodyEl.appendChild(h2);
       } else if (block.type === "p" && block.text) {
@@ -623,12 +497,7 @@ export function initJournalRouter({
       } else if (block.type === "code" && block.text) {
         const figure = createEl("div", "article-code-block");
         const header = createEl("div", "code-header");
-        const headerLeft = createEl("div", "code-header-left");
-        const dots = createEl("span", "code-window-dots");
-        dots.setAttribute("aria-hidden", "true");
-        dots.append(createEl("i"), createEl("i"), createEl("i"));
         const lang = createEl("span", "mono-meta code-lang", (block.lang || "CODE").toUpperCase());
-        headerLeft.append(dots, lang);
         const copyBtn = createEl("button", "code-copy-btn", "Kopyala");
         copyBtn.type = "button";
         copyBtn.addEventListener("click", async () => {
@@ -644,7 +513,7 @@ export function initJournalRouter({
             }, 1800);
           }
         });
-        header.append(headerLeft, copyBtn);
+        header.append(lang, copyBtn);
 
         const pre = createEl("pre", "code-pre");
         const code = createEl("code", "", block.text);
@@ -686,9 +555,7 @@ export function initJournalRouter({
     // Share Bar
     const shareBar = createEl("section", "share-bar");
     shareBar.setAttribute("aria-label", "Yazıyı paylaş");
-    const shareHeading = createEl("div", "share-bar-copy");
-    shareHeading.appendChild(createEl("span", "mono-meta muted", "PAYLAŞIM"));
-    shareHeading.appendChild(createEl("p", "share-bar-title", "Bu yazıyı paylaş veya bağlantıyı kopyala"));
+    shareBar.appendChild(createEl("span", "mono-meta muted", "PAYLAŞ"));
 
     const shareActions = createEl("div", "share-actions");
     const shareLive = createEl("span", "sr-only");
@@ -727,26 +594,23 @@ export function initJournalRouter({
     });
     shareActions.appendChild(copyLinkBtn);
 
-    const xShare = createEl("a", "share-btn", "X'te paylaş");
+    const xShare = createEl("a", "share-btn", "X");
     xShare.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareTitle)}&url=${encodeURIComponent(shareUrl)}`;
     xShare.target = "_blank";
     xShare.rel = "noopener noreferrer";
 
-    const liShare = createEl("a", "share-btn", "LinkedIn'de paylaş");
+    const liShare = createEl("a", "share-btn", "LinkedIn");
     liShare.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
     liShare.target = "_blank";
     liShare.rel = "noopener noreferrer";
 
     shareActions.append(xShare, liShare, shareLive);
-    shareBar.append(shareHeading, shareActions);
+    shareBar.append(shareActions);
     mainCol.appendChild(shareBar);
 
-    // Author card
+    // Author strip
     const authorCard = createEl("aside", "article-author-box");
     authorCard.setAttribute("aria-label", "Yazar hakkında");
-    const authorLead = createEl("div", "article-author-lead");
-    const monogram = createEl("div", "author-monogram", "EY");
-    monogram.setAttribute("aria-hidden", "true");
     const authorCopy = createEl("div", "article-author-copy");
     authorCopy.appendChild(createEl("span", "mono-meta muted", "YAZAR"));
     authorCopy.appendChild(createEl("p", "article-author-name", JOURNAL_META.author));
@@ -757,16 +621,15 @@ export function initJournalRouter({
         "Miel stüdyosunda WebGL shader'ları, tipografik design system'ler ve sıfır bağımlılıklı web mimarileri tasarlıyor."
       )
     );
-    authorLead.append(monogram, authorCopy);
     const authorLinks = createEl("div", "article-author-links");
-    const aboutLink = createEl("a", "btn-outline-pill", "Hakkında →");
+    const aboutLink = createEl("a", "text-action-link", "Hakkında →");
     aboutLink.href = "/#hakkinda";
     aboutLink.setAttribute("data-spa-link", "");
-    const allLink = createEl("a", "btn-outline-pill", "Tüm Journal yazıları");
+    const allLink = createEl("a", "text-action-link", "Tüm yazılar →");
     allLink.href = "/blog";
     allLink.setAttribute("data-spa-link", "");
     authorLinks.append(aboutLink, allLink);
-    authorCard.append(authorLead, authorLinks);
+    authorCard.append(authorCopy, authorLinks);
     mainCol.appendChild(authorCard);
 
     // Prev / Next article pager
@@ -801,16 +664,10 @@ export function initJournalRouter({
     mainCol.appendChild(pager);
     layout.appendChild(mainCol);
 
-    let tocProgressEl = null;
     if (headings.length > 0) {
       const aside = createEl("aside", "article-toc");
       aside.setAttribute("aria-label", "İçindekiler");
-      const tocHeaderRow = createEl("div", "toc-header-row");
-      tocHeaderRow.appendChild(createEl("p", "mono-meta muted toc-heading", "İÇİNDEKİLER"));
-      tocProgressEl = createEl("span", "toc-progress-badge mono-meta", "0%");
-      tocProgressEl.id = "toc-progress-badge";
-      tocHeaderRow.appendChild(tocProgressEl);
-      aside.appendChild(tocHeaderRow);
+      aside.appendChild(createEl("p", "mono-meta muted toc-heading", "İÇİNDEKİLER"));
 
       const nav = createEl("nav", "article-toc-list");
       headings.forEach((h, idx) => {
@@ -865,9 +722,6 @@ export function initJournalRouter({
       const progress = Math.max(0, Math.min(1, passed / total));
       document.documentElement.style.setProperty("--reading-progress", progress.toFixed(4));
       document.documentElement.style.setProperty("--scroll-progress", progress.toFixed(4));
-      if (tocProgressEl) {
-        tocProgressEl.textContent = `${Math.round(progress * 100)}%`;
-      }
     };
 
     articleScrollHandler = () => {
@@ -922,13 +776,10 @@ export function initJournalRouter({
 
   function updateNavAndRail(route) {
     const navLinks = document.querySelectorAll(".top-nav-bar [data-nav-key]");
-    const railLabel = document.getElementById("side-rail-label");
-    const railIndex = document.getElementById("side-rail-index");
 
     document.body.dataset.route = route.type;
 
     if (route.type === "home") {
-      if (railLabel) railLabel.textContent = "3D IŞIK ARŞİVİ";
       for (const a of navLinks) {
         const isVitrin = a.dataset.navKey === "vitrin";
         a.classList.toggle("active", isVitrin);
@@ -940,13 +791,6 @@ export function initJournalRouter({
       }
     } else {
       document.body.dataset.activeSection = "journal";
-      if (railLabel) railLabel.textContent = "JOURNAL · EGE YAZGAÇ";
-      if (railIndex) {
-        railIndex.textContent =
-          route.type === "article"
-            ? `${String(route.postIndex + 1).padStart(2, "0")} / ${String(JOURNAL_POSTS.length).padStart(2, "0")}`
-            : `${String(JOURNAL_POSTS.length).padStart(2, "0")} YAZI`;
-      }
       for (const a of navLinks) {
         const isJournal = a.dataset.navKey === "journal";
         a.classList.toggle("active", isJournal);

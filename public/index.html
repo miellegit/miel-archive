@@ -91,22 +91,12 @@
 <body data-active-section="kepler-442b" data-route="home">
   <a href="#main-content" class="skip-link">İçeriğe geç</a>
 
-  <!-- Üstte canlı spektrum / makale okuma ilerleme çubuğu -->
+  <!-- Makale okuma ilerleme çubuğu (yalnızca makale rotasında görünür) -->
   <div class="scroll-spectrum-track" aria-hidden="true">
     <div class="scroll-spectrum-bar" id="scroll-spectrum-bar"></div>
   </div>
 
-  <!-- Masaüstü için fısıltı sessizliğinde dikey editoryal kenar hatları -->
-  <aside class="side-rail side-rail-left" aria-hidden="true">
-    <span class="side-rail-status-dot" id="side-rail-dot"></span>
-    <span class="side-rail-text" id="side-rail-label">3D IŞIK ARŞİVİ</span>
-  </aside>
-  <aside class="side-rail side-rail-right" aria-hidden="true">
-    <span class="side-rail-text" id="side-rail-index">01 / 04</span>
-    <span class="side-rail-meter"><span class="side-rail-meter-fill" id="side-rail-meter-fill"></span></span>
-  </aside>
-
-  <!-- Sticky frosted-glass üst navigasyon -->
+  <!-- Sticky üst navigasyon -->
   <header class="top-nav-bar" id="top-nav-bar">
     <div class="nav-inner container">
       <a href="/" class="brand-mark" data-spa-link aria-label="Miel Ana Sayfa">
@@ -133,15 +123,8 @@
 
     <!-- ANA SAYFA GÖRÜNÜMÜ (/) -->
     <div id="home-view">
-      <!-- 01 · MIEL ANITSAL HERO & ÜST KENAR 3D PORSELEN KEMERİ (Kepler-442b) -->
+      <!-- 01 · MIEL HERO & ÜST KENAR 3D PORSELEN KEMERİ (Kepler-442b) -->
       <section class="hero-crown-section" id="kepler-442b" tabindex="-1">
-        <div class="hero-ambient-veil" aria-hidden="true"></div>
-        <svg class="hero-grid-ornament" viewBox="0 0 1200 680" fill="none" preserveAspectRatio="none" aria-hidden="true">
-          <line x1="60" y1="96" x2="1140" y2="96" stroke="rgba(9,9,14,0.045)" stroke-width="1" />
-          <line x1="60" y1="584" x2="1140" y2="584" stroke="rgba(9,9,14,0.045)" stroke-width="1" />
-          <path d="M48 96H72M60 84V108M1128 96H1152M1140 84V108M48 584H72M60 572V596M1128 584H1152M1140 572V596" stroke="rgba(59,123,255,0.28)" stroke-width="1" />
-        </svg>
-
         <div
           class="crown-canvas-stage"
           id="crown-stage"
@@ -155,7 +138,6 @@
             class="crown-canvas"
             width="520"
             height="320"
-            data-parallax="-0.04"
             aria-hidden="true"
           ></canvas>
           <span class="stage-cue-pill stage-cue-pill-crown" aria-hidden="true">
@@ -165,17 +147,7 @@
         </div>
 
         <div class="hero-overlay-copy container">
-          <div class="editorial-eyebrow">
-            <span class="eyebrow-rule" aria-hidden="true"></span>
-            <span class="mono-meta muted">EDİSYON · <strong class="meta-strong">01</strong> — 04 · EGE YAZGAÇ</span>
-            <span class="eyebrow-rule" aria-hidden="true"></span>
-          </div>
-
-          <h1 class="miel-hero-wordmark" tabindex="-1">
-            <span class="miel-wordmark-text">Miel</span><svg class="miel-hero-star" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 1.5C12.5 8 16 11.5 22.5 12C16 12.5 12.5 16 12 22.5C11.5 16 8 12.5 1.5 12C8 11.5 11.5 8 12 1.5Z" fill="currentColor" />
-            </svg>
-          </h1>
+          <h1 class="miel-hero-wordmark" tabindex="-1">Miel</h1>
           <h2 class="sr-only" id="heading-kepler-442b">01 · Kepler-442b — Porselen Kemer</h2>
 
           <p class="hero-serif-subtitle">
@@ -183,64 +155,28 @@
           </p>
 
           <p class="hero-lead">
-            Saf beyaz tuval üzerinde gerçek zamanlı 3D WebGL ışık heykelleri ve Ege Yazgaç'ın tasarım-mühendislik günlüğü.
+            Saf beyaz tuvalde gerçek zamanlı 3D WebGL ışık heykelleri ve Ege Yazgaç'ın teknik tasarım günlüğü.
           </p>
 
           <div class="hero-actions">
-            <button type="button" class="sculpture-caption-btn accent-01" data-magnetic data-open-note="kepler-442b">
-              <span class="accent-dot dot-01" aria-hidden="true"></span>
-              <span class="mono-meta">01 · KEPLER-442b</span>
-              <span class="caption-sep" aria-hidden="true"></span>
-              <span class="mono-meta muted caption-sub">Porselen Kemer</span>
-              <span class="arrow-circle" aria-hidden="true">
-                <span class="arrow-track">
-                  <span class="arrow-glyph">↗</span>
-                  <span class="arrow-glyph arrow-clone">↗</span>
-                </span>
-              </span>
+            <button type="button" class="hero-action-btn" data-open-note="kepler-442b">
+              <span>Kepler-442b</span>
+              <span aria-hidden="true">↗</span>
             </button>
 
-            <a href="/blog" class="btn-ghost" data-spa-link>
-              <span>Journal'ı Keşfet</span>
-              <span class="btn-arrow" aria-hidden="true">→</span>
+            <a href="/blog" class="text-action-link" data-spa-link>
+              <span>Journal</span>
+              <span aria-hidden="true">→</span>
             </a>
           </div>
-
-          <a href="#vitrin" class="hero-scroll-cue" id="hero-scroll-cue" data-spa-link aria-label="Heykel vitrinine geç">
-            <span class="hero-scroll-line" aria-hidden="true"></span>
-            <span class="mono-meta muted">Keşfet</span>
-          </a>
         </div>
       </section>
-
-      <div class="editorial-thread" data-reveal aria-hidden="true"></div>
 
       <!-- 3D HEYKEL VİTRİNİ -->
       <section class="showcase-section" id="vitrin" aria-labelledby="heading-vitrin">
         <header class="showcase-header container" data-reveal>
-          <div class="section-micro-header">
-            <span class="micro-accent-dot dot-01" aria-hidden="true"></span>
-            <span class="mono-meta muted">HEYKEL VİTRİNİ · 04 ESER</span>
-          </div>
-          <h2 class="section-heading" id="heading-vitrin">Gerçek zamanlı 3D ışık formları</h2>
-          <div class="showcase-index-pills" role="navigation" aria-label="Heykel dizini">
-            <a href="#kepler-442b" class="showcase-pill" data-spa-link>
-              <span class="accent-dot dot-01" aria-hidden="true"></span>
-              <span>01 · Kepler-442b</span>
-            </a>
-            <a href="#aurelia-ix" class="showcase-pill" data-spa-link>
-              <span class="accent-dot dot-02" aria-hidden="true"></span>
-              <span>02 · Aurelia IX</span>
-            </a>
-            <a href="#nyx-901" class="showcase-pill" data-spa-link>
-              <span class="accent-dot dot-03" aria-hidden="true"></span>
-              <span>03 · Nyx-901</span>
-            </a>
-            <a href="#lyra-7c" class="showcase-pill" data-spa-link>
-              <span class="accent-dot dot-04" aria-hidden="true"></span>
-              <span>04 · Lyra-7c</span>
-            </a>
-          </div>
+          <span class="mono-meta muted">VİTRİN · 04 ESER</span>
+          <h2 class="section-heading" id="heading-vitrin">3D ışık formları</h2>
         </header>
 
         <!-- 02 · AURELIA IX -->
@@ -255,8 +191,7 @@
                 data-open-note="aurelia-ix"
                 aria-label="Aurelia IX — Tutulma Ufku 3D ışık çalışmasını incele"
               >
-                <div class="stage-ambient-glow glow-solar" aria-hidden="true"></div>
-                <div class="eclipse-float-wrap" data-parallax="-0.04">
+                <div class="eclipse-float-wrap">
                   <canvas
                     id="crystal-canvas"
                     class="eclipse-canvas"
@@ -273,63 +208,23 @@
             </div>
 
             <div class="sculpture-editorial-col">
-              <span class="sculpture-editorial-numeral" aria-hidden="true">02</span>
-              <div class="sculpture-band-top">
-                <div class="section-micro-header">
-                  <span class="micro-accent-dot dot-02" aria-hidden="true"></span>
-                  <span class="mono-meta"><strong class="meta-strong">02</strong> <span class="muted-slash">/ 04</span></span>
-                  <span class="micro-dash" aria-hidden="true"></span>
-                  <span class="mono-meta muted">TUTULMA UFKU</span>
-                </div>
-                <span class="mono-meta muted sculpture-coords-chip">RA 06h 42m · -18°</span>
-              </div>
-
+              <span class="mono-meta muted">02 / 04 · TUTULMA UFKU</span>
               <h3 class="sculpture-editorial-title" id="heading-aurelia-ix">Aurelia IX</h3>
-              <p class="sculpture-editorial-sub serif-italic">Kilit yörünge &amp; ebedi gün batımı</p>
-
               <p class="sculpture-footnote" id="aurelia-footnote">
                 Ebedi gün batımında asılı kalan kilitli ufuk.
               </p>
-
-              <div class="sculpture-spec-row" aria-hidden="true">
-                <span>482 Işık Yılı</span>
-                <span class="spec-dot">·</span>
-                <span>19,4 Gün</span>
-                <span class="spec-dot">·</span>
-                <span>+340° / -45°C</span>
-              </div>
-
-              <button type="button" class="sculpture-caption-btn accent-02" data-magnetic data-open-note="aurelia-ix">
-                <span class="accent-dot dot-02" aria-hidden="true"></span>
-                <span class="mono-meta">02 · AURELIA IX</span>
-                <span class="caption-sep" aria-hidden="true"></span>
-                <span class="mono-meta muted caption-sub">RA 06h 42m · -18°</span>
-                <span class="arrow-circle" aria-hidden="true">
-                  <span class="arrow-track">
-                    <span class="arrow-glyph">↗</span>
-                    <span class="arrow-glyph arrow-clone">↗</span>
-                  </span>
-                </span>
+              <button type="button" class="sculpture-open-link" data-open-note="aurelia-ix">
+                <span>Detayları incele</span>
+                <span aria-hidden="true">↗</span>
               </button>
             </div>
           </div>
         </section>
 
-        <div class="editorial-thread" data-reveal aria-hidden="true"></div>
-
         <!-- 03 · NYX-901 -->
         <section class="sculpture-band sculpture-band--panoramic band-orbital container" id="nyx-901" aria-labelledby="heading-nyx-901">
-          <h3 class="sr-only" id="heading-nyx-901">03 · Nyx-901 — Işık Yörüngesi</h3>
           <div class="sculpture-row" data-reveal>
-            <div class="sculpture-band-top">
-              <div class="section-micro-header">
-                <span class="micro-accent-dot dot-03" aria-hidden="true"></span>
-                <span class="mono-meta"><strong class="meta-strong">03</strong> <span class="muted-slash">/ 04</span></span>
-                <span class="micro-dash" aria-hidden="true"></span>
-                <span class="mono-meta muted">IŞIK YÖRÜNGESİ</span>
-              </div>
-              <span class="mono-meta muted sculpture-coords-chip">RA 23h 14m · -44°</span>
-            </div>
+            <span class="mono-meta muted">03 / 04 · IŞIK YÖRÜNGESİ</span>
 
             <div
               class="constellation-stage"
@@ -339,19 +234,13 @@
               data-open-note="nyx-901"
               aria-label="Nyx-901 — Işık Yörüngesi 3D çalışmasını incele"
             >
-              <div class="stage-ambient-glow glow-orbital" aria-hidden="true"></div>
-
               <svg class="orbital-rings-svg" viewBox="0 0 500 500" fill="none" aria-hidden="true">
-                <circle cx="250" cy="250" r="171.25" stroke="rgba(10, 10, 14, 0.085)" stroke-width="1" />
-                <circle cx="250" cy="250" r="212" stroke="rgba(10, 10, 14, 0.05)" stroke-width="1" />
-                <circle cx="250" cy="250" r="245" stroke="rgba(10, 10, 14, 0.028)" stroke-width="1" />
-                <line x1="250" y1="33" x2="250" y2="43" stroke="rgba(10, 10, 14, 0.17)" stroke-width="1" />
-                <line x1="250" y1="457" x2="250" y2="467" stroke="rgba(10, 10, 14, 0.17)" stroke-width="1" />
-                <line x1="33" y1="250" x2="43" y2="250" stroke="rgba(10, 10, 14, 0.17)" stroke-width="1" />
-                <line x1="457" y1="250" x2="467" y2="250" stroke="rgba(10, 10, 14, 0.17)" stroke-width="1" />
+                <circle cx="250" cy="250" r="171.25" stroke="rgba(10, 10, 14, 0.08)" stroke-width="1" />
+                <circle cx="250" cy="250" r="212" stroke="rgba(10, 10, 14, 0.045)" stroke-width="1" />
+                <circle cx="250" cy="250" r="245" stroke="rgba(10, 10, 14, 0.024)" stroke-width="1" />
               </svg>
 
-              <div class="constellation-float-wrap" data-parallax="-0.03">
+              <div class="constellation-float-wrap">
                 <canvas
                   id="constellation-canvas"
                   class="constellation-canvas"
@@ -372,75 +261,29 @@
               </span>
             </div>
 
-            <button type="button" class="sculpture-caption-btn accent-03" data-magnetic data-open-note="nyx-901">
-              <span class="accent-dot dot-03" aria-hidden="true"></span>
-              <span class="mono-meta">03 · NYX-901</span>
-              <span class="caption-sep" aria-hidden="true"></span>
-              <span class="mono-meta muted caption-sub">RA 23h 14m · -44°</span>
-              <span class="arrow-circle" aria-hidden="true">
-                <span class="arrow-track">
-                  <span class="arrow-glyph">↗</span>
-                  <span class="arrow-glyph arrow-clone">↗</span>
-                </span>
-              </span>
-            </button>
-
+            <h3 class="sculpture-editorial-title" id="heading-nyx-901">Nyx-901</h3>
             <p class="sculpture-footnote" id="nyx-footnote">
               Sekiz küre, tek bir sessiz merkez.
             </p>
-            <div class="sculpture-spec-row" aria-hidden="true">
-              <span>2.140 Işık Yılı</span>
-              <span class="spec-dot">·</span>
-              <span>8 Rezonans Küresi</span>
-              <span class="spec-dot">·</span>
-              <span>Metan &amp; Buz</span>
-            </div>
+            <button type="button" class="sculpture-open-link" data-open-note="nyx-901">
+              <span>Detayları incele</span>
+              <span aria-hidden="true">↗</span>
+            </button>
           </div>
         </section>
-
-        <div class="editorial-thread" data-reveal aria-hidden="true"></div>
 
         <!-- 04 · LYRA-7c -->
         <section class="sculpture-band sculpture-band--split-right band-prism sculpture-band-closing container" id="lyra-7c" aria-labelledby="heading-lyra-7c">
           <div class="sculpture-row sculpture-split-grid" data-reveal>
             <div class="sculpture-editorial-col">
-              <span class="sculpture-editorial-numeral" aria-hidden="true">04</span>
-              <div class="sculpture-band-top">
-                <div class="section-micro-header">
-                  <span class="micro-accent-dot dot-04" aria-hidden="true"></span>
-                  <span class="mono-meta"><strong class="meta-strong">04</strong> <span class="muted-slash">/ 04</span></span>
-                  <span class="micro-dash" aria-hidden="true"></span>
-                  <span class="mono-meta muted">PRİZMA HALKASI</span>
-                </div>
-                <span class="mono-meta muted sculpture-coords-chip">RA 18h 36m · +38°</span>
-              </div>
-
+              <span class="mono-meta muted">04 / 04 · PRİZMA HALKASI</span>
               <h3 class="sculpture-editorial-title" id="heading-lyra-7c">Lyra-7c</h3>
-              <p class="sculpture-editorial-sub serif-italic">Kromatik kırılım &amp; merkez inci</p>
-
               <p class="sculpture-footnote" id="lyra-footnote">
                 Kendi ışığını büken kıvrımlı prizma halkası ve merkez inci.
               </p>
-
-              <div class="sculpture-spec-row" aria-hidden="true">
-                <span>940 Işık Yılı</span>
-                <span class="spec-dot">·</span>
-                <span>3 Katmanlı Halka</span>
-                <span class="spec-dot">·</span>
-                <span>44,8 Gün</span>
-              </div>
-
-              <button type="button" class="sculpture-caption-btn accent-04" data-magnetic data-open-note="lyra-7c">
-                <span class="accent-dot dot-04" aria-hidden="true"></span>
-                <span class="mono-meta">04 · LYRA-7c</span>
-                <span class="caption-sep" aria-hidden="true"></span>
-                <span class="mono-meta muted caption-sub">RA 18h 36m · +38°</span>
-                <span class="arrow-circle" aria-hidden="true">
-                  <span class="arrow-track">
-                    <span class="arrow-glyph">↗</span>
-                    <span class="arrow-glyph arrow-clone">↗</span>
-                  </span>
-                </span>
+              <button type="button" class="sculpture-open-link" data-open-note="lyra-7c">
+                <span>Detayları incele</span>
+                <span aria-hidden="true">↗</span>
               </button>
             </div>
 
@@ -453,8 +296,7 @@
                 data-open-note="lyra-7c"
                 aria-label="Lyra-7c — Prizma Halkası 3D ışık çalışmasını incele"
               >
-                <div class="stage-ambient-glow glow-prism" aria-hidden="true"></div>
-                <div class="prism-float-wrap" data-parallax="-0.035">
+                <div class="prism-float-wrap">
                   <canvas
                     id="prism-canvas"
                     class="prism-canvas"
@@ -473,38 +315,28 @@
         </section>
       </section>
 
-      <div class="editorial-thread" data-reveal aria-hidden="true"></div>
-
       <!-- JOURNAL TEASER (#journal) -->
       <section class="journal-teaser-section container" id="journal" aria-labelledby="heading-journal">
         <div class="section-head" data-reveal>
           <div class="section-head-copy">
-            <div class="section-micro-header">
-              <span class="micro-accent-dot dot-journal" aria-hidden="true"></span>
-              <span class="mono-meta muted">JOURNAL · EGE YAZGAÇ</span>
-            </div>
-            <h2 class="section-heading" id="heading-journal">Tasarım, shader ve web mühendisliği notları</h2>
+            <span class="mono-meta muted">JOURNAL</span>
+            <h2 class="section-heading" id="heading-journal">Tasarım ve shader notları</h2>
           </div>
 
-          <a href="/blog" class="btn-ghost" data-spa-link id="journal-all-link">
+          <a href="/blog" class="text-action-link" data-spa-link id="journal-all-link">
             <span>Tüm yazılar</span>
-            <span class="btn-arrow" aria-hidden="true">→</span>
+            <span aria-hidden="true">→</span>
           </a>
         </div>
 
         <div class="journal-grid" id="home-journal-grid"></div>
       </section>
 
-      <div class="editorial-thread" data-reveal aria-hidden="true"></div>
-
       <!-- EGE YAZGAÇ TANITIMI (#hakkinda) -->
       <section class="about-section container" id="hakkinda" aria-labelledby="heading-hakkinda">
         <div class="about-grid" data-reveal>
           <div class="about-bio">
-            <div class="section-micro-header">
-              <span class="micro-accent-dot dot-ink" aria-hidden="true"></span>
-              <span class="mono-meta muted">YAZAR &amp; TASARIM MÜHENDİSİ</span>
-            </div>
+            <span class="mono-meta muted">HAKKINDA</span>
             <h2 class="section-heading about-heading" id="heading-hakkinda">Ege Yazgaç</h2>
             <p class="about-text">
               Miel, gerçek zamanlı WebGL grafik programlama (<em>creative coding</em>), GLSL shader sanatı ve sıfır bağımlılıklı <em>design system</em> mühendisliğini saf beyaz bir tuval üzerinde birleştiren kişisel dijital stüdyom.
@@ -512,66 +344,43 @@
             <p class="about-text">
               Her bir ışık heykeli poligon mesh'leri olmadan doğrudan matematiksel mesafe alanlarından (SDF) doğar; <strong>Journal</strong>'da ise bu heykellerin arkasındaki tipografi, <em>motion design</em> ve <em>edge computing</em> kararlarını paylaşıyorum.
             </p>
-            <div class="studio-metrics-strip" aria-label="Stüdyo özeti">
-              <div class="studio-metric">
-                <span class="studio-metric-value">04</span>
-                <span class="mono-meta muted">3D WebGL Heykel</span>
-              </div>
-              <div class="studio-metric">
-                <span class="studio-metric-value">06</span>
-                <span class="mono-meta muted">Journal Yazısı</span>
-              </div>
-              <div class="studio-metric">
-                <span class="studio-metric-value">0</span>
-                <span class="mono-meta muted">Harici Kütüphane</span>
-              </div>
+            <div class="about-actions">
+              <a href="https://github.com/miellegit" target="_blank" rel="noopener noreferrer" class="text-action-link">
+                <span>GitHub</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a href="mailto:merhaba@miel.design" class="text-action-link">
+                <span>E-posta</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
-            <ul class="skill-tags" aria-label="Uzmanlık alanları">
-              <li>Creative Coding</li>
-              <li>GLSL Shaders</li>
-              <li>Design Systems</li>
-              <li>Motion Design</li>
-              <li>Edge Computing</li>
-            </ul>
           </div>
 
           <aside class="studio-principles-card" aria-label="Stüdyo mimari ilkeleri">
-            <div class="principles-ambient-mesh" aria-hidden="true"></div>
-            <span class="mono-meta principles-kicker">MİMARİ İLKELER</span>
+            <span class="mono-meta muted principles-kicker">MİMARİ İLKELER</span>
             <ol class="principles-list">
               <li>
-                <span class="mono-meta principle-num">01</span>
+                <span class="mono-meta muted principle-num">01</span>
                 <div>
                   <h3 class="principle-title">Tek Offscreen WebGL Context</h3>
                   <p class="principle-desc">Tüm heykeller ve Journal kapakları tek bir 720×720 paylaşımlı shader bağlamından çizilir; görünmeyen sahnelerde GPU işi durur.</p>
                 </div>
               </li>
               <li>
-                <span class="mono-meta principle-num">02</span>
+                <span class="mono-meta muted principle-num">02</span>
                 <div>
                   <h3 class="principle-title">Saf #FFFFFF Tipografik Tuval</h3>
-                  <p class="principle-desc">Karanlık ekran konforu yerine beyaz kâğıt üzerinde ince sınır çizgileri, buzlu cam derinliği ve WCAG uyumlu aksanlar.</p>
+                  <p class="principle-desc">Karanlık ekran konforu yerine beyaz kâğıt üzerinde ince sınır çizgileri, geniş boşluklar ve okunaklı aksanlar.</p>
                 </div>
               </li>
               <li>
-                <span class="mono-meta principle-num">03</span>
+                <span class="mono-meta muted principle-num">03</span>
                 <div>
                   <h3 class="principle-title">Sıfır Harici Bağımlılık</h3>
                   <p class="principle-desc">Framework ve paketleyici yükü olmadan doğrudan tarayıcı API'leri, katı CSP güvenliği ve anlık ilk boyama.</p>
                 </div>
               </li>
             </ol>
-
-            <div class="about-actions">
-              <a href="https://github.com/miellegit" target="_blank" rel="noopener noreferrer" class="btn-outline-pill">
-                <span>GitHub</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-              <a href="mailto:merhaba@miel.design" class="btn-outline-pill">
-                <span>E-posta Gönder</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            </div>
           </aside>
         </div>
       </section>
@@ -585,9 +394,6 @@
   <footer class="site-footer container">
     <div class="footer-inner">
       <a href="/" class="footer-brand-col" data-spa-link aria-label="Miel Ana Sayfa">
-        <svg class="brand-glyph" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M10 1.5C10.4 6.6 13.4 9.6 18.5 10C13.4 10.4 10.4 13.4 10 18.5C9.6 13.4 6.6 10.4 1.5 10C6.6 9.6 9.6 6.6 10 1.5Z" fill="currentColor" />
-        </svg>
         <span class="footer-miel-inline">Miel</span>
         <span class="mono-meta muted footer-tag">Ege Yazgaç · <span id="footer-year">2026</span></span>
       </a>
@@ -606,12 +412,8 @@
   <!-- HEYKEL DOSSIER OKUYUCU MODALI -->
   <div class="modal-backdrop" id="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-title" hidden>
     <div class="reader-sheet">
-      <div class="reader-accent-strip" id="reader-accent-strip" aria-hidden="true"></div>
-      <div class="reader-hero-glow" id="reader-hero-glow" aria-hidden="true"></div>
-
       <div class="reader-top-bar">
         <div class="reader-top-meta">
-          <span class="reader-dot" id="reader-dot" aria-hidden="true"></span>
           <span class="mono-meta" id="reader-planet">01 · KEPLER-442b</span>
           <button
             type="button"
@@ -636,7 +438,6 @@
         </div>
 
         <div class="reader-top-actions">
-          <kbd class="kbd-hint" aria-hidden="true">ESC</kbd>
           <button type="button" class="icon-close-btn" id="reader-close" aria-label="Kapat" aria-keyshortcuts="Escape">✕</button>
         </div>
       </div>
@@ -645,16 +446,12 @@
         <article class="reader-article" id="reader-article">
           <div class="reader-eyebrow">
             <span class="mono-meta muted" id="reader-category">SÜPER DÜNYA · LYRA</span>
-            <div class="reader-eyebrow-badges">
-              <div class="reader-spectrum" id="reader-spectrum" aria-label="Işık renk spektrumu"></div>
-              <span class="mono-meta muted reader-tag-pill" id="reader-date">KEŞİF · 2015</span>
-            </div>
+            <span class="mono-meta muted reader-tag-pill" id="reader-date">KEŞİF · 2015</span>
           </div>
 
           <h2 class="reader-title" id="reader-title"></h2>
 
           <blockquote class="reader-quote" id="reader-quote-box">
-            <span class="reader-quote-bar" id="reader-quote-bar" aria-hidden="true"></span>
             <p class="reader-quote-text" id="reader-quote"></p>
           </blockquote>
 

@@ -30,6 +30,13 @@ Her geliştirme turunda aşağıdaki kimlik öğeleri **istisnasız** korunmalı
 5. **Performans:** Hafif ilk yükleme, `IntersectionObserver` ile görünmeyen WebGL sahnelerinin durdurulması, `journal-cover` kapakları için düşük kare hızı (`~24 fps`) ve uyarlanabilir DPR, sıfır layout shift (CLS).
 6. **Satır Sonları:** Tüm metin dosyalarında **LF (`\n`)** satır sonu korunur; CRLF bırakılmaz.
 
+7. **Minimalist Görsel Bütçe ve Sadelik Kuralları (Kalıcı):**
+   - **Saf Beyaz Yüzey Bütünlüğü:** `#FFFFFF` üzerinde tam koyu/obsidyen kart blokları, arka plan aurora/mesh katmanları, SVG teknik ızgara süsleri ve çok renkli spektrum ayırıcı çizgileri eklenmez; derinlik yalnızca cömert boşluk (`whitespace`) ve `1px` nötr *hairline* çizgileriyle kurulur.
+   - **Temiz Görsel Yüzey:** 3D WebGL sahneleri ve Journal kapak `<canvas>` öğeleri üzerine yüzen rozet, sayaç, renk boncuğu, filigran veya alt etiket şeridi yerleştirilmez.
+   - **Metadata ve Aksiyon Üst Sınırı:** Her heykel bloğu ve Journal kartında tek bir meta satırı (en fazla 3 öğe) ve tek bir ana aksiyon bulunur; aynı veri (koordinat, sıra numarası, başlık, etiket yığını) aynı blok içinde iki kez tekrarlanmaz.
+   - **Tek Tip Bileşen Dili:** Aynı listede/ızgarada birden fazla dekoratif kart varyantı (`tinted`, `featured` split, filigran, çok renkli gradyan border, ağır gölge) üretilmez; tüm kartlar tek, tutarlı ve yalın bir tasarım dilini izler.
+   - **Hareket Disiplini:** 3D WebGL hareketine ek olarak sürekli döngüsel CSS animasyonları (`float`, `pulse`, renk kayması), dekoratif kaydırma paralaksı ve manyetik imleç takibi eklenmez.
+
 ---
 
 ## 3. Ekip & Mimari Sözleşmeleri (A–E)
@@ -81,7 +88,7 @@ Her geliştirme turunda aşağıdaki kimlik öğeleri **istisnasız** korunmalı
 ### A) Yeni 3D Heykel Ekleme Adımları (`mode 5` ve sonrası)
 1. `public/src/js/orbEngine.js`: `FRAGMENT_SHADER` içine yeni 3D raymarching/SDF fonksiyonunu ekle, `main()` içindeki `uMode` dallanmasına bağla ve `SHAPE_MODE` (ve JSDoc mod listesi) içine yeni şekil adını (`mode: 5`, `6`, ...) tanımla.
 2. `public/src/config.js`: `SCULPTURES` dizisinin sonuna yeni eseri (`id`, `index`, `name`, `subtitle`, `shortCoords`, `footnote`, `category`, `coords`, `accentColor`, `accentRgb`, `accentGradient`, `glowTint`, `shape`, `colors`, `grain`, `speed`, `seed`, `title`, `date`, `specs`, `quote`, `body`) ekle.
-3. `public/index.html`: Heykel vitrini (`#vitrin`) içine yeni `<section class="sculpture-band ...">` bloğunu (tıklanabilir sahne `[data-open-note="<id>"]`, `<canvas>`, `.sr-only` başlık, dipnot) ekle ve `side-rail-index` / toplam sayaçları güncelle.
+3. `public/index.html`: Heykel vitrini (`#vitrin`) içine yeni `<section class="sculpture-band ...">` bloğunu (tıklanabilir sahne `[data-open-note="<id>"]`, `<canvas>`, tek meta satırı, başlık, tek cümle dipnot ve sade `Detayları incele` butonu) ekle; vitrin üst başlığındaki toplam eser sayacını güncelle.
 4. `public/src/styles/main.css`: `body[data-active-section="<id>"]` için `--accent` / `--accent-rgb` ve gerekiyorsa sahne/band responsive stillerini ekle.
 5. `public/src/js/app.js`: `SCULPTURE_DOM_BINDINGS` dizisine yeni heykeli (`id`, `canvasId`, `hoverId`, `mode`, `fallbackSeed`) ekleyerek `engine.register(...)`, scroll takibi ve modal geçişlerine bağla.
 

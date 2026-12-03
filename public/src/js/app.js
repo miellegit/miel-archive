@@ -18,78 +18,8 @@ if (googleFontsLink) {
   }
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-const ICON_SHAPES = {
-  distance: [
-    ["circle", { cx: "8", cy: "8", r: "2.1" }],
-    ["circle", { cx: "8", cy: "8", r: "5.75", "stroke-dasharray": "2 2.4" }]
-  ],
-  orbit: [
-    ["ellipse", { cx: "8", cy: "8", rx: "6", ry: "3.1", transform: "rotate(-24 8 8)" }],
-    ["circle", { cx: "12.8", cy: "5.8", r: "1.35", fill: "currentColor", stroke: "none" }]
-  ],
-  radius: [
-    ["circle", { cx: "8", cy: "8", r: "5.75" }],
-    ["path", { d: "M8 8L12.1 3.9M12.1 3.9H9.5M12.1 3.9V6.5" }]
-  ],
-  temp: [
-    ["path", { d: "M8 2.25V9.2" }],
-    ["circle", { cx: "8", cy: "11.25", r: "2.35" }],
-    ["path", { d: "M11.75 4.25H13.5M11.75 6.75H13.25" }]
-  ],
-  system: [
-    ["circle", { cx: "8", cy: "8", r: "1.8", fill: "currentColor", stroke: "none" }],
-    ["circle", { cx: "8", cy: "2.6", r: "1.15" }],
-    ["circle", { cx: "13", cy: "9.8", r: "1.15" }],
-    ["circle", { cx: "3", cy: "9.8", r: "1.15" }]
-  ],
-  atmosphere: [
-    ["path", { d: "M2.5 5.75C4.2 4.65 5.9 4.65 7.6 5.75C9.3 6.85 11.4 6.85 13.5 5.75" }],
-    ["path", { d: "M2.5 9.25C4.2 8.15 5.9 8.15 7.6 9.25C9.3 10.35 11.4 10.35 13.5 9.25" }],
-    ["path", { d: "M3.75 12.25H12.25" }]
-  ],
-  github: [
-    [
-      "path",
-      {
-        d: "M6.3 13.5V11.3C6.3 10.6 6.6 10.1 7 9.8C4.8 9.5 3 8.6 3 6.1C3 5.3 3.3 4.6 3.8 4C3.7 3.7 3.5 2.9 3.9 2C3.9 2 4.7 1.8 6.4 2.9C7.4 2.6 8.6 2.6 9.6 2.9C11.3 1.8 12.1 2 12.1 2C12.5 2.9 12.3 3.7 12.2 4C12.7 4.6 13 5.3 13 6.1C13 8.6 11.2 9.5 9 9.8C9.4 10.1 9.7 10.7 9.7 11.5V13.5",
-        "stroke-linejoin": "round"
-      }
-    ],
-    ["path", { d: "M6.3 12C4.3 12.6 3.3 11.1 2.7 10.4" }]
-  ],
-  mail: [
-    ["rect", { x: "2.25", y: "3.5", width: "11.5", height: "9", rx: "2" }],
-    ["path", { d: "M2.8 4.4L8 8.3L13.2 4.4", "stroke-linejoin": "round" }]
-  ]
-};
-
-function createSvgIcon(type, className) {
-  const specs = ICON_SHAPES[type] || ICON_SHAPES.distance;
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 16 16");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", className);
-
-  for (const [tag, attrs] of specs) {
-    const node = document.createElementNS(SVG_NS, tag);
-    node.setAttribute("stroke", "currentColor");
-    node.setAttribute("stroke-width", "1.35");
-    node.setAttribute("stroke-linecap", "round");
-    for (const [key, value] of Object.entries(attrs)) {
-      node.setAttribute(key, value);
-    }
-    svg.appendChild(node);
-  }
-
-  return svg;
-}
-
 const engine = new OrbEngine();
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 const SCULPTURE_DOM_BINDINGS = [
   { id: "kepler-442b", canvasId: "crown-canvas", hoverId: "kepler-442b", mode: 0, fallbackSeed: 1.4 },
@@ -161,35 +91,25 @@ function refreshScrollReveal() {
 
 function initScrollChromeAndParallax() {
   const rootEl = document.documentElement;
-  const sideRailIndex = document.getElementById("side-rail-index");
-  const scrollCue = document.getElementById("hero-scroll-cue");
   const navLinks = Array.from(document.querySelectorAll(".top-nav-bar [data-nav-key]"));
-  const totalSculptures = formatIndex(SCULPTURES.length);
 
   const trackedSections = [
     ...SCULPTURES.map((s) => ({
       id: s.id,
       navKey: "vitrin",
-      railText: `${s.index} / ${totalSculptures}`,
       el: document.getElementById(s.id)
     })),
     {
       id: "journal",
       navKey: "journal",
-      railText: "JOURNAL",
       el: document.getElementById("journal")
     },
     {
       id: "hakkinda",
       navKey: "hakkinda",
-      railText: "EGE · MİEL",
       el: document.getElementById("hakkinda")
     }
   ].filter((sec) => sec.el);
-
-  const parallaxTargets = prefersReducedMotion
-    ? []
-    : Array.from(document.querySelectorAll("[data-parallax]"));
 
   let maxScroll = Math.max(1, rootEl.scrollHeight - window.innerHeight);
   let lastActiveId = document.body.dataset.activeSection || "";
@@ -212,7 +132,12 @@ function initScrollChromeAndParallax() {
 
     if (routeType !== "home") return;
 
-    if (scrollCue) scrollCue.classList.toggle("is-hidden", sy > 48);
+    document.querySelectorAll("[data-reveal]:not(.is-visible)").forEach((el) => {
+      if (el.getBoundingClientRect().top <= window.innerHeight * 0.96) {
+        el.classList.add("is-visible");
+        if (revealObserver) revealObserver.unobserve(el);
+      }
+    });
 
     const mid = window.innerHeight * 0.42;
     let current = trackedSections[0];
@@ -227,7 +152,6 @@ function initScrollChromeAndParallax() {
     if (current && current.id !== lastActiveId) {
       lastActiveId = current.id;
       document.body.dataset.activeSection = current.id;
-      if (sideRailIndex) sideRailIndex.textContent = current.railText;
 
       for (const a of navLinks) {
         const isActive = a.dataset.navKey === current.navKey;
@@ -237,17 +161,6 @@ function initScrollChromeAndParallax() {
         } else {
           a.removeAttribute("aria-current");
         }
-      }
-    }
-
-    if (parallaxTargets.length > 0) {
-      const vhHalf = window.innerHeight * 0.5;
-      for (const el of parallaxTargets) {
-        const speed = parseFloat(el.dataset.parallax || "0");
-        const rect = el.getBoundingClientRect();
-        const rel = rect.top + rect.height * 0.5 - vhHalf;
-        const offset = Math.max(-34, Math.min(34, (el.id === "crown-canvas" ? sy : rel) * speed));
-        el.style.setProperty("--parallax-y", `${offset.toFixed(1)}px`);
       }
     }
   };
@@ -282,24 +195,6 @@ function initScrollChromeAndParallax() {
     updateMetrics();
     applyFrame();
   };
-}
-
-function initMagneticPills() {
-  if (prefersReducedMotion || !canHover) return;
-
-  document.querySelectorAll("[data-magnetic]").forEach((el) => {
-    el.addEventListener("pointermove", (e) => {
-      const rect = el.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
-      el.style.setProperty("--mx", `${(nx * 3.8).toFixed(2)}px`);
-      el.style.setProperty("--my", `${(ny * 2.8).toFixed(2)}px`);
-    });
-    el.addEventListener("pointerleave", () => {
-      el.style.setProperty("--mx", "0px");
-      el.style.setProperty("--my", "0px");
-    });
-  });
 }
 
 function resetCopyState() {
@@ -375,15 +270,6 @@ function populateNote(note) {
     modal.style.setProperty("--modal-accent-rgb", note.accentRgb);
   }
 
-  const accentStrip = document.getElementById("reader-accent-strip");
-  if (accentStrip) accentStrip.style.background = note.accentGradient;
-  const glowEl = document.getElementById("reader-hero-glow");
-  if (glowEl) glowEl.style.background = note.glowTint;
-  const dotEl = document.getElementById("reader-dot");
-  if (dotEl) dotEl.style.background = note.accentGradient;
-  const quoteBar = document.getElementById("reader-quote-bar");
-  if (quoteBar) quoteBar.style.background = note.accentGradient.replace("90deg", "180deg");
-
   const planetEl = document.getElementById("reader-planet");
   if (planetEl) planetEl.textContent = `${note.index} · ${note.planetName}`;
   const coordsEl = document.getElementById("reader-coords");
@@ -394,18 +280,6 @@ function populateNote(note) {
   if (catEl) catEl.textContent = note.category;
   const dateEl = document.getElementById("reader-date");
   if (dateEl) dateEl.textContent = note.date;
-
-  const spectrumEl = document.getElementById("reader-spectrum");
-  if (spectrumEl && Array.isArray(note.colors)) {
-    spectrumEl.innerHTML = "";
-    for (const rgb of note.colors) {
-      const bead = document.createElement("span");
-      bead.className = "spectrum-bead";
-      bead.setAttribute("aria-hidden", "true");
-      bead.style.backgroundColor = `rgb(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)})`;
-      spectrumEl.appendChild(bead);
-    }
-  }
 
   const titleEl = document.getElementById("reader-title");
   if (titleEl) titleEl.textContent = note.title;
@@ -420,12 +294,8 @@ function populateNote(note) {
       cell.className = "telemetry-cell";
 
       const dt = document.createElement("dt");
-      dt.className = "telemetry-head";
-      dt.appendChild(createSvgIcon(spec.icon, "telemetry-icon"));
-      const labelSpan = document.createElement("span");
-      labelSpan.className = "telemetry-label";
-      labelSpan.textContent = spec.label;
-      dt.appendChild(labelSpan);
+      dt.className = "telemetry-label";
+      dt.textContent = spec.label;
 
       const dd = document.createElement("dd");
       dd.className = "telemetry-value";
@@ -473,12 +343,12 @@ function populateNote(note) {
 }
 
 function setBackgroundInert(isInert) {
-  const targets = document.querySelectorAll(".skip-link, .side-rail, #top-nav-bar, #main-content, .site-footer");
+  const targets = document.querySelectorAll(".skip-link, #top-nav-bar, #main-content, .site-footer");
   for (const el of targets) {
     if ("inert" in el) el.inert = isInert;
     if (isInert) {
       el.setAttribute("aria-hidden", "true");
-    } else if (!el.classList.contains("side-rail")) {
+    } else {
       el.removeAttribute("aria-hidden");
     }
   }
@@ -720,10 +590,6 @@ function initFooter() {
     a.className = "footer-link";
     a.href = item.href;
 
-    if (item.icon) {
-      a.appendChild(createSvgIcon(item.icon, "footer-link-icon"));
-    }
-
     const labelSpan = document.createElement("span");
     labelSpan.textContent = item.label;
     a.appendChild(labelSpan);
@@ -743,7 +609,6 @@ function initFooter() {
 }
 
 const syncScrollChrome = initScrollChromeAndParallax();
-initMagneticPills();
 initInteractions();
 initFootnotes();
 initFooter();

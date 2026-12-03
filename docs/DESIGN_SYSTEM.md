@@ -1,20 +1,21 @@
 # Miel — Tasarım Sistemi Spesifikasyonu (`docs/DESIGN_SYSTEM.md`)
 
-**Sürüm:** 2.0 (Tam Yeniden Tasarım)  
+**Sürüm:** 2.2 (Minimalist Sadeleştirme)  
 **Hazırlayan:** UI/UX & Brand Designer  
-**Referanslar:** `docs/REDESIGN_BRIEF.md`, `public/src/styles/main.css`, `public/src/config.js`  
+**Referanslar:** `GEMINI.md`, `public/src/styles/main.css`, `public/src/config.js`  
 **Hedef Ortam:** Sıfır harici CSS/JS bağımlılığı · Saf Vanilla CSS Custom Properties · `#FFFFFF` Tuval
 
 ---
 
-## 1. Marka Estetiği ve Tasarım İlkeleri
+## 1. Marka Estetiği ve Minimalist Görsel Bütçe Kuralları
 
-Miel 2.0, iki dünyayı tek bir saf beyaz (`#FFFFFF`) yüzey üzerinde birleştirir: **sessiz bir 3D ışık heykeli galerisi** ve **Ege Yazgaç'ın teknik tasarım-mühendislik yayını (Journal)**.
+Miel 2.2, iki dünyayı tek bir saf beyaz (`#FFFFFF`) yüzey üzerinde sade ve gürültüsüz biçimde birleştirir: **sessiz bir 3D ışık heykeli galerisi** ve **Ege Yazgaç'ın teknik tasarım-mühendislik yayını (Journal)**.
 
-1. **Saf Beyaz Tuval (`#FFFFFF`):** Sayfa zemini (`html`, `body`, `<meta name="theme-color">`) her zaman `#FFFFFF` (`rgb(255, 255, 255)`) kalır. Koyu tema veya sayfa geneli arka plan gradyanı kullanılmaz; derinlik yalnızca ince sınır çizgileri (*hairline*), buzlu cam yüzeyler ve 3D shader ışıklarından doğar.
-2. **Editoryal Serif + Teknik Monospace İkiliği:** Anıtsal başlıklar ve alıntılar `Instrument Serif` ile nefes alırken, koordinatlar, telemetri, indeks sayaçları ve kod blokları `JetBrains Mono` ile bilimsel kesinlik kazanır; tüm uzun okuma gövdeleri `Plus Jakarta Sans` ile taşınır.
-3. **Bölüm ve Eser Duyarlı Aksan Spektrumu:** Arayüz renkleri sabit kalmaz; aktif heykel veya okunan Journal yazısının ışık paletine göre `--accent` ve `--accent-rgb` token'ları yumuşakça evrilir.
-4. **Sıfır Görsel Gürültü, Yüksek Dokunsallık:** Her etkileşimli eleman ya net bir *hairline* çerçeveye ya da buzlu cam derinliğine sahiptir; boşluk (*whitespace*) temel hiyerarşi aracıdır.
+1. **Saf Beyaz Tuval (`#FFFFFF`) ve Yüzey Bütünlüğü:** Sayfa zemini (`html`, `body`, `<meta name="theme-color">`) her zaman `#FFFFFF` (`rgb(255, 255, 255)`) kalır. Koyu/obsidyen kart blokları, arka plan aurora/mesh katmanları, SVG teknik ızgaraları ve çok renkli spektrum ayırıcıları kullanılmaz; derinlik yalnızca cömert boşluk (*whitespace*) ve `1px` nötr *hairline* çizgilerle kurulur.
+2. **Temiz Görsel Yüzey:** 3D WebGL sahneleri ve Journal kapak `<canvas>` öğeleri üzerine yüzen rozet, okuma süresi kapsülü, renk boncuğu veya sayı filigranı yerleştirilmez.
+3. **Metadata ve Aksiyon Üst Sınırı:** Her heykel bloğu ve Journal kartında tek bir meta satırı (`<= 3` öğe) ve tek bir ana aksiyon bulunur; aynı veri (koordinat, sıra numarası, başlık) aynı blok içinde iki kez tekrarlanmaz.
+4. **Tek Tip Bileşen Dili:** Aynı listede/ızgarada birden fazla dekoratif kart varyantı (`tinted`, *bento split*, filigran, renkli gradyan çerçeve, ağır gölge) yerine tek, tutarlı ve yalın bir kart yapısı uygulanır.
+5. **Hareket Disiplini:** 3D WebGL hareketine ek sürekli döngüsel CSS animasyonları (`float`, `pulse`, renk kayması), dekoratif kaydırma paralaksı ve manyetik imleç takibi eklenmez; yalnızca sakin hover, odak ve reveal geçişleri yer alır.
 
 ---
 
@@ -186,10 +187,9 @@ Mevcut üçlü, Türkçe karakter seti (`ç, ğ, ı, İ, ö, ş, ü`) ve ağırl
 
 ```css
 :root {
-  --container-max: 1160px;
-  --container-reading: 720px;
+  --container-max: 1120px;
   --container-pad: clamp(16px, 4vw, 32px);
-  --nav-height: 76px;
+  --nav-height: 72px;
 }
 
 .container {
@@ -198,17 +198,17 @@ Mevcut üçlü, Türkçe karakter seti (`ç, ğ, ı, İ, ö, ş, ü`) ve ağırl
 }
 ```
 
-- **Ana Vitrin Akışı:** Tam genişlikli (`.container` içinde merkezlenmiş) heykel sahneleri + altlarında/yanlarında bilgi şeritleri. `390px` mobilde iç genişlik `358px` olarak sabitlenir (`scrollWidth <= 390`).
+- **Ana Vitrin Akışı:** `.container` içinde merkezlenmiş veya masaüstünde sol/sağ *split* düzeninde 3D heykel sahneleri + yalın künye. `390px` mobilde iç genişlik `358px` olarak sabitlenir (`scrollWidth <= 390`).
 - **Journal Kart Izgarası (`.journal-grid`):**
-  - Mobil (`< 768px`): `1fr`, `gap: 20px`.
-  - Tablet (`768px–1023px`): `repeat(2, minmax(0, 1fr))`, `gap: 24px`.
-  - Desktop (`>= 1024px`): `repeat(3, minmax(0, 1fr))`, `gap: 24px`. (`/blog` dizininde en güncel ilk yazı opsiyonel olarak `is-featured` sınıfıyla `grid-column: span 2` kaplayabilir ve yatay split kart görünümü alabilir.)
+  - Mobil (`< 768px`): `1fr`.
+  - Tablet (`768px–1023px`): `repeat(2, minmax(0, 1fr))`.
+  - Desktop (`>= 1024px`): `repeat(3, minmax(0, 1fr))`, `gap: clamp(22px, 3vw, 32px)`. Tüm kartlar eşit boyutlu ve tek tip yapıdadır.
 - **Makale Düzeni Izgarası (`.article-layout`):**
-  - Mobil & Tablet (`< 1024px`): Tek sütun (`1fr`); gövde `max-width: 68ch; margin-inline: auto;`, üstte katlanabilir `<details>` TOC.
-  - Desktop (`>= 1024px`): `grid-template-columns: minmax(0, 1fr) 240px; gap: 56px; align-items: start;`. Sol sütunda okuma gövdesi (`max-width: 68ch`), sağ sütunda yapışkan `.article-toc`.
+  - Mobil & Tablet (`< 1024px`): Tek sütun (`1fr`); gövde `max-width: 65ch`, üstte katlanabilir `<details>` TOC.
+  - Desktop (`>= 1024px`): `grid-template-columns: minmax(0, 1fr) 232px; gap: 64px; align-items: start;`.
 - **Ege Yazgaç Tanıtım Izgarası (`.about-grid`):**
-  - Mobil (`< 768px`): `1fr`, `gap: 28px`.
-  - Tablet+ (`>= 768px`): `grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(28px, 4vw, 56px);`.
+  - Mobil (`< 768px`): `1fr`, `gap: clamp(32px, 5vw, 64px)`.
+  - Tablet+ (`>= 768px`): `grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);`.
 
 ### 4.3 Kırılım Noktaları (Breakpoints)
 
@@ -216,210 +216,87 @@ Mobil öncelikli (`mobile-first`) yaklaşım esastır:
 
 | İsim | Genişlik | Medya Sorgusu | Temel Davranış Değişiklikleri |
 | :--- | :--- | :--- | :--- |
-| **Mobile Base** | `390px` *(ve altı)* | Varsayılan (`0–767px`) | Tek sütunlu tüm gridler; `.container` `16px` yan boşluk; tüm dokunma hedefleri `>= 44x44px`; TOC akordeon; yan raylar (`.side-rail`) gizli. |
-| **Tablet** | `768px` | `@media (min-width: 768px)` | `.journal-grid` 2 sütun; `.about-grid` 2 sütun; `.hero-actions` yatay yan yana; `.article-pager` 2 sütun; modal kenar boşlukları genişler. |
-| **Desktop** | `1024px` | `@media (min-width: 1024px)` | `.journal-grid` 3 sütun; `.article-layout` 2 sütun (gövde + sticky TOC); nav içi etiketler ve okuma süresi tam görünür. |
-| **Wide Studio** | `1440px` | `@media (min-width: 1440px)` | `.side-rail` dikey editoryal kenar hatları (`1240px+` veya `1440px+` güvenli kenar boşluğunda) görünür; sahne ve tipografi maksimum nefes alanına ulaşır. |
+| **Mobile Base** | `390px` *(ve altı)* | Varsayılan (`0–767px`) | Tek sütunlu tüm gridler; `.container` `16px` yan boşluk; tüm dokunma hedefleri `>= 44x44px`; TOC akordeon. |
+| **Tablet** | `768px` | `@media (min-width: 768px)` | `.journal-grid` 2 sütun; `.about-grid` 2 sütun; `.article-pager` 2 sütun; modal kenar boşlukları genişler. |
+| **Desktop** | `1024px` | `@media (min-width: 1024px)` | `.journal-grid` 3 sütun; heykel vitrini alternatif *split* ızgarası; `.article-layout` 2 sütun (gövde + sticky TOC). |
 
 ---
 
 ## 5. Bileşen Spesifikasyonları
 
-### 5.1 Üst Navigasyon (`.top-nav-bar`) ve İlerleme Şeridi
+### 5.1 Üst Navigasyon (`.top-nav-bar`) ve Okuma Çizgisi
 
-- **Konum ve Davranış:** `position: sticky; top: 0; z-index: 60; height: var(--nav-height);`.
-  - Sayfa en üstündeyken arka plan `transparent`, alt kenarlık `1px solid transparent`.
-  - Kaydırma başladığında (`body.is-scrolled`, eşik `24px`) *frosted-glass* durumuna geçer: `background: var(--surface-frost); backdrop-filter: var(--glass-blur); border-bottom: 1px solid var(--hairline);`.
-- **Canlı Spektrum / Okuma Çizgisi:** `.top-nav-bar` en üst kenarında (`top: 0; height: 2px; position: fixed; z-index: 80;`) `.scroll-spectrum-track` yer alır. Ana sayfada ve dizinde `--scroll-spectrum` gradyanını `--scroll-progress` ile ölçekler; tekil makale görünümünde ise aktif yazının `--post-accent` renginde okuma ilerlemesi gösterir.
+- **Konum ve Davranış:** `position: sticky; top: 0; z-index: 60; height: var(--nav-height); background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid transparent;`.
+  - Kaydırma başladığında (`body.is-scrolled`, eşik `24px`) `backdrop-filter: blur(12px)` ve `border-bottom-color: var(--hairline)` devreye girer (ek gölge veya çok renkli alt çizgi kullanılmaz).
+- **Makale Okuma Çizgisi:** `.scroll-spectrum-track` varsayılan olarak gizlidir; yalnızca tekil makale (`/blog/<slug>`, `.is-article`) görünümünde `2px` ince çizgi olarak `--post-accent` renginde okuma ilerlemesini gösterir.
 - **İçerik Yerleşimi (`.nav-inner`):**
-  - **Sol — Marka İmi (`.brand-mark`):** `href="/"` SPA linki. 4 köşeli yıldız `.brand-glyph` (`14x14px`) + `Miel` serif wordmark (`1.25rem`). Dokunma hedefi `min-height: 44px; padding-inline: 8px;`.
-  - **Sağ — Buzlu Cam Kapsül Nav (`.index-nav`):** `background: var(--surface-frost-strong); border: 1px solid var(--hairline); border-radius: var(--radius-pill); padding: 4px; box-shadow: var(--glass-highlight), var(--shadow-xs);`.
-    - Bağlantılar (`.index-link`): **Vitrin** (`/#vitrin`), **Journal** (`/blog`), **Hakkında** (`/#hakkinda`).
-    - Her bağlantı `min-height: 38px` (`::before` sanal dokunma katmanıyla `>= 44px`), `font-family: var(--font-mono)`, `font-size: 0.68rem`, `letter-spacing: 0.08em`.
-    - Aktif rota `.index-link.active` (`aria-current="page"` veya `"location"`): `background: var(--ink); color: #FFFFFF; box-shadow: 0 4px 14px rgba(9, 9, 14, 0.16);`.
-  - **390px Mobil Uyumu:** `.brand-wordmark` kompakt (`1.12rem`), `.index-link` `padding: 6px 10px; font-size: 0.625rem;` — toplam genişlik `<= 358px`, asla satır kırmaz veya taşmaz.
+  - **Sol — Marka İmi (`.brand-mark`):** `href="/"` SPA linki. 4 köşeli yıldız `.brand-glyph` (`13×13px`) + `Miel` serif wordmark. Dokunma hedefi `min-height: 44px; min-width: 44px;`.
+  - **Sağ — Düz Tipografik Nav (`.index-nav`):** Kutu/kapsül çerçeve olmadan **Vitrin** (`/#vitrin`), **Journal** (`/blog`), **Hakkında** (`/#hakkinda`) bağlantıları (`min-height: 44px`). Aktif rota koyu `--ink` metin ve ince `1.5px` alt çizgi ile gösterilir.
 
-### 5.2 Anıtsal Hero (`#hero` / `#kepler-442b`)
+### 5.2 Anıtsal Hero (`#kepler-442b`)
 
-- **Yapı:** `min-height: clamp(580px, 78vh, 800px); padding-top: clamp(96px, 14vh, 136px); padding-bottom: clamp(48px, 7vh, 72px); background: var(--bg);`.
-- **3D Porselen Kemer Sahnesi (`.crown-canvas-stage`):** Üst kenarda konumlanan, `aspect-ratio: 13 / 8` (`width: min(460px, 88vw)`) boyutlu `<canvas>` konteyneri (`[data-open-note="kepler-442b"]`, `role="button"`, `tabindex="0"`). Çevresinde yumuşak `.hero-ambient-veil` radyal safir halesi.
+- **Yapı:** `min-height: clamp(540px, 74vh, 740px); background: var(--bg);` (ek aurora, SVG teknik ızgara veya scroll oku bulunmaz).
+- **3D Porselen Kemer Sahnesi (`.crown-canvas-stage`):** Üst kenarda konumlanan `<canvas>` konteyneri (`[data-open-note="kepler-442b"]`).
 - **Tipografi & Aksiyonlar (`.hero-overlay-copy`):**
-  1. Eyebrow: `EDİSYON · 01 — 03 · EGE YAZGAÇ` (`--text-mono-meta`, iki yanında `24px` incelen çizgi). *(Opsiyonel `Lyra-7c` eklenirse toplam sayaç dinamik `04` olur.)*
-  2. `<h1>` (`.miel-hero-wordmark`): `Miel` (`--text-display`, dikey koyu mürekkep gradyanı) + sağ üstünde dönen `miel-hero-star` SVG imi.
-  3. Alt başlık (`.hero-serif-subtitle`): *"Işık, form ve sessizlik."* (`--text-h2`, `"sessizlik."` `.serif-italic`).
-  4. Bağlam metni (`.hero-lead`): Tek kısa cümle (`max-width: 42ch`, `--ink-muted`) — Miel galerisi ve Journal birleşimini özetler.
-  5. Çift Aksiyon Grubu (`.hero-actions`, mobilde `flex-wrap: wrap; justify-content: center; gap: 12px;`):
-     - **Birincil Kapsül (`.sculpture-caption-btn.accent-01`, `[data-open-note="kepler-442b"]`):** Işık noktası + `01 · KEPLER-442b` + `Porselen Kemer` + çift-ok dairesi (`min-height: 44px`).
-     - **İkincil Hayalet Buton (`.btn-ghost`, `href="/blog"`):** `Journal'ı Keşfet →` (`min-height: 44px; padding: 0 20px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--bg);`).
+  1. `<h1>` (`.miel-hero-wordmark`): Yalın `Miel` başlığı (dekoratif yıldızsız, düz `--ink`).
+  2. Alt başlık (`.hero-serif-subtitle`): *"Işık, form ve sessizlik."*
+  3. Bağlam metni (`.hero-lead`): Tek kısa cümle.
+  4. Çift Sade Aksiyon (`.hero-actions`): `Kepler-442b ↗` (`.hero-action-btn`, `[data-open-note="kepler-442b"]`) ve `Journal →` (`.text-action-link`, `href="/blog"`).
 
 ### 5.3 3D Heykel Vitrini (`#vitrin`)
 
-- **Bölüm Çerçevesi:** `#vitrin` kapsayıcısı içinde editoryal ayırıcı çizgiler (`.editorial-thread`) ile ayrılan heykel bantları (`#kepler-442b` hero'da veya vitrin başlangıcında indeksli, `#aurelia-ix`, `#nyx-901`, opsiyonel `#lyra-7c`).
-- **Vitrin Başlık Şeridi (`.showcase-header`):** `#vitrin` girişinde kompakt başlık + eser hızlı atlama indeks rozetleri (`01 Kepler-442b`, `02 Aurelia IX`, `03 Nyx-901`, ...). Her rozet `min-height: 44px`.
-- **Her Heykel Sahnesi (`.sculpture-band`):**
-  - Üst mikro-başlık (`.section-micro-header`): Aksan noktası + `02 / 03` (`tabular-nums`) + `24px` çizgi + eser alt adı + sağda kompakt koordinat rozeti (`RA 06h 42m · -18°`).
-  - **Sabit Oranlı 3D Sahne Konteyneri:** `aspect-ratio: 1 / 1; width: min(460px, 90vw);` (CLS = 0 garantisi). `role="button"`, `tabindex="0"`, `data-open-note="<id>"`. Hover/odak anında altta `.stage-cue-pill` (`İncele ↗`) belirir.
-  - **Nyx-901 Özel Katmanı:** Mevcut eşmerkezli ince SVG yörünge halkaları (`.orbital-rings-svg`) ve merkezdeki `Sessiz / Yörünge` serif tipografisi korunur.
-  - **Alt Bilgi & Etkileşim (`.sculpture-meta-row`):** `.sculpture-caption-btn` (manyetik kapsül, `data-open-note="<id>"`) + tek satırlık editoryal `.sculpture-footnote` + kategori/ölçüm mikro etiketleri (`1.206 Işık Yılı · 112,3 Gün`).
+- **Vitrin Başlık Şeridi (`.showcase-header`):** Yalın `VİTRİN · 04 ESER` mono etiketi ve `3D ışık formları` başlığı (ek hızlı atlama hapları bulunmaz).
+- **Her Heykel Sahnesi (`.sculpture-band`):** Geniş dikey boşlukla (`clamp(64px, 10vh, 120px)`) ayrılır; dekoratif `.editorial-thread` veya `.stage-ambient-glow` kullanılmaz.
+  - Künye sütunu: Tek meta satırı (`02 / 04 · TUTULMA UFKU`), eser başlığı (`<h3>`), tek cümle dipnot (`<p>`) ve tek `Detayları incele ↗` (`.sculpture-open-link`, `[data-open-note="<id>"]`) aksiyonu.
+  - Nyx-901'de ince yörünge çemberleri (`.orbital-rings-svg`) ve merkezdeki `Sessiz / Yörünge` tipografisi korunur.
 
 ### 5.4 Journal Kartı + Üretken 3D Kapak (`[data-journal-card]`)
 
-Ana sayfa `#journal` teaser'ında ve `/blog` dizininde kullanılan ortak kart sözleşmesi:
+Ana sayfa `#journal` teaser'ında ve `/blog` dizininde kullanılan tek tip kart sözleşmesi:
 
-- **Kök Eleman:** `<a href="/blog/<slug>" class="journal-card" data-journal-card style="--post-accent: <accentColor>; --post-accent-rgb: <accentRgb>;">`
-- **Kutu Modeli:**
-  - `display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--hairline); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-xs);`
-- **Üretken 3D Kapak Alanı (`.journal-card-media`):**
-  - `position: relative; aspect-ratio: 16 / 10; width: 100%; background: var(--surface-subtle); overflow: hidden; border-bottom: 1px solid var(--hairline);`
-  - İçinde `<canvas class="journal-cover-canvas" aria-hidden="true">` (`engine.register(canvas, { shape: "journal-cover", seed: post.cover.seed, colors: post.cover.colors })`).
-  - Sağ üst köşede okuma süresi rozeti (`.journal-reading-badge`): `position: absolute; top: 12px; right: 12px; padding: 5px 10px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.88); backdrop-filter: var(--glass-blur-pill); border: 1px solid rgba(9, 9, 14, 0.08); font: var(--text-mono-xs) var(--font-mono); color: var(--ink);`.
+- **Kök Eleman:** `<a href="/blog/<slug>" class="journal-card" data-journal-card>`
+- **Üretken 3D Kapak Alanı (`.journal-card-media`):** `aspect-ratio: 16 / 10`; içinde **yalnızca** `<canvas class="journal-cover-canvas" aria-hidden="true">` yer alır (üzerinde rozet, sayı veya renk boncuğu bulunmaz).
 - **İçerik Alanı (`.journal-card-body`):**
-  - `padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1;`
-  - Üst meta satırı: 1–2 kompakt etiket + tarih (`YYYY-MM-DD`, `.mono-meta.muted`).
-  - Başlık: `h3.journal-card-title` (`--text-h3`, `color: var(--ink)`).
-  - Özet (`dek`): `p.journal-card-dek` (`--text-sm`, `color: var(--ink-muted)`, 2–3 satır `-webkit-line-clamp: 3`).
-  - Kart alt aksiyonu (`.journal-card-cta`): `margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink);` (`"Yazıyı oku →"`).
-- **Hover / Focus Durumu:**
-  - `transform: translateY(-4px); border-color: rgba(var(--post-accent-rgb), 0.34); box-shadow: 0 18px 40px rgba(var(--post-accent-rgb), 0.10), 0 4px 12px rgba(9, 9, 14, 0.04);`
-  - Alt ok `translateX(4px)` kayar.
+  - Tek meta satırı: `Ana Etiket · Tarih · X dk` (`mono-meta muted`).
+  - Başlık: `h3.journal-card-title`.
+  - Özet (`dek`): `p.journal-card-dek` (2 satır `-webkit-line-clamp: 2`).
 
-### 5.5 Journal Teaser (`#journal`) ve Journal Dizini (`[data-journal-view="index"]`)
+### 5.5 Journal Teaser (`#journal`) ve Journal Dizini (`/blog`, `[data-journal-view="index"]`)
 
-- **Ana Sayfa Bölümü (`#journal`):**
-  - Üst şerit (`.section-head`): Sol tarafta mikro başlık (`JOURNAL · EGE YAZGAÇ`) + `<h2>` (*"Tasarım, shader ve web mühendisliği notları"*); sağ tarafta `/blog` dizinine giden `Tüm yazılar →` butonu (`min-height: 44px`).
-  - Altında en güncel **3** `[data-journal-card]` öğesini barındıran `.journal-grid`.
-- **Journal Dizini (`/blog`, `[data-journal-view="index"]`):**
-  - **Üst Başlık Bloğu (`.journal-index-header`):** `<h1>Journal</h1>` (`--text-h1`), yazar imza rozeti (`Ege Yazgaç`), `JOURNAL_META.description`, ve dinamik yazı sayacı (`05 YAZI`).
-  - **Etiket Filtresi Çubuğu (`.tag-filter-bar`, `role="group"`, `aria-label="Konu filtreleri"`):**
-    - İlk buton: `Tümü`, ardından `JOURNAL_POSTS` içinden türetilen benzersiz etiketler (`Creative Coding`, `Shader`, `Design System`, `Edge Computing` vb.).
-    - Her buton `.tag-pill`: `min-height: 44px; padding: 8px 16px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--bg); font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-muted);`.
-    - Seçili durum (`aria-pressed="true"` / `.is-active`): `background: var(--ink); border-color: var(--ink); color: #FFFFFF;`.
-    - Mobilde `flex-wrap: wrap; gap: 8px;` ile yatay taşma olmadan satırlara sarılır.
-    - Filtre değişiminde ekran okuyucular için `aria-live="polite"` bölgesi güncellenen yazı sayısını bildirir.
+- **Izgara (`.journal-grid`):** Mobilde `1` sütun, tablette `2` sütun, masaüstünde (`>= 1024px`) `3` eşit sütun (Bento/tinted/filigran varyantları kullanılmaz).
+- **Journal Dizini (`/blog`):** Çerçevesiz sade üst başlık (`JOURNAL · EGE YAZGAÇ`, `<h1>Journal</h1>`, açıklama), düz `.tag-filter-bar` etiket filtreleri (`.tag-pill`, `min-height: 44px`) ve ekran okuyucu canlı durumu (`aria-live="polite"`).
 
 ### 5.6 Makale Düzeni (`/blog/<slug>`, `[data-journal-view="article"]`)
 
-- **Okuma İlerleme Çubuğu (`.reading-progress-track` / `.reading-progress-bar`):**
-  - Sayfanın en üstünde (`position: fixed; top: 0; left: 0; right: 0; height: 2.5px; z-index: 85; pointer-events: none;`).
-  - Makalenin `--post-accent` rengiyle doldurulur; kaydırmaya bağlı `transform: scaleX(var(--reading-progress, 0)); transform-origin: left center;`.
-- **Makale Üst Alanı (`.article-hero`):**
-  - Geri dönüş linki: `<a href="/blog" class="back-link">` (`← Journal'a dön`, `min-height: 44px`).
-  - Etiketler + Meta satırı: `Ege Yazgaç · YYYY-MM-DD · X dk okuma` (`tabular-nums`).
-  - Başlık: `<h1 class="article-title" data-journal-article-title>` (`--text-h1`, `text-wrap: balance`).
-  - Giriş özeti (`dek`): `--text-lead`, `color: var(--ink-secondary); max-width: 60ch;`.
-  - **Geniş Üretken 3D Kapak Sahnesi (`.article-cover-stage`):** `aspect-ratio: 21 / 9` (mobilde `16 / 10`), `border-radius: var(--radius-xl)`, `border: 1px solid var(--hairline)`, `overflow: hidden`. İçinde `engine.register(canvas, { shape: "journal-cover", seed: post.cover.seed, colors: post.cover.colors })`.
-- **İki Sütunlu Gövde + TOC (`.article-layout`):**
-  - **TOC (İçindekiler, `.article-toc`):**
-    - `JOURNAL_POSTS[].body` içindeki tüm `type: "h2"` bloklarından otomatik `id` ve link listesi üretilir.
-    - **Desktop (`>= 1024px`):** Sağ sütunda `position: sticky; top: calc(var(--nav-height) + 28px);` olarak sabitlenir. Başlık `İÇİNDEKİLER` (`--text-mono-xs`), altında solunda `2px` ince çizgi bulunan bağlantılar (`padding: 7px 0 7px 14px; min-height: 36px;`). Aktif bölüm linki `color: var(--ink); font-weight: 600; border-left: 2px solid var(--post-accent);`.
-    - **Mobil/Tablet (`< 1024px`):** Gövde üstünde `<details class="article-toc-mobile">` akordeonu (`summary` `min-height: 44px`).
-  - **Gövde Blokları (`.article-body`, `max-width: 65ch`):**
-    - `p`: `--text-article`, `color: var(--ink-secondary)`, `margin-bottom: 1.45em`.
-    - `h2`: `font-family: var(--font-sans); font-weight: 600; font-size: clamp(1.32rem, 2.2vw, 1.6rem); letter-spacing: -0.02em; color: var(--ink); margin: 2.2em 0 0.75em; scroll-margin-top: calc(var(--nav-height) + 24px);`.
-    - `quote`: `padding: 18px 22px 18px 26px; background: linear-gradient(135deg, rgba(var(--post-accent-rgb), 0.05) 0%, #FFFFFF 100%); border: 1px solid rgba(var(--post-accent-rgb), 0.16); border-left: 3px solid var(--post-accent); border-radius: var(--radius-md); font-family: var(--font-serif); font-style: italic; font-size: var(--text-quote);`.
-    - `list`: `padding-left: 1.25rem; display: grid; gap: 10px;` — özel `--post-accent` renkli marker.
-    - `code`: `background: var(--surface-code); border: 1px solid var(--hairline); border-radius: var(--radius-md); overflow: hidden; margin: 1.75em 0;`. Üst başlık çubuğu (`.code-header`): sol tarafta dil etiketi (`GLSL`, `JS`, `CSS`), sağda `"Kopyala"` butonu (`min-height: 36px` / sanal `44px` dokunma alanı). `<pre>` içinde `overflow-x: auto; padding: 18px 20px; font-family: var(--font-mono); font-size: var(--text-code);`.
-- **Paylaşım Çubuğu (`.share-bar`):**
-  - Gövde altında `padding: 20px 24px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface-subtle); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;`.
-  - Aksiyonlar (`min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--bg);`):
-    1. **Paylaş** (yalnızca `navigator.share` desteklendiğinde görünür)
-    2. **Bağlantıyı kopyala** (tıklandığında `is-copied` + `"Kopyalandı ✓"`, `aria-live="polite"`)
-    3. **X'te paylaş** (`https://twitter.com/intent/tweet?text=...&url=...`, `target="_blank" rel="noopener noreferrer"`)
-    4. **LinkedIn'de paylaş** (`https://www.linkedin.com/sharing/share-offsite/?url=...`, `target="_blank" rel="noopener noreferrer"`)
-- **Önceki / Sonraki Yazı Gezintisi (`.article-pager`):**
-  - `display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 40px;` (mobilde `1fr`).
-  - Her iki kart (`<a href="/blog/<slug>" class="pager-card">`) `min-height: 88px; padding: 18px 20px; border: 1px solid var(--hairline); border-radius: var(--radius-lg);` — üstte `← Önceki Yazı` / `Sonraki Yazı →` (`--text-mono-xs`), altta yazı başlığı (`font-weight: 600`). İlk/son yazıda tek kart veya pasif boşluk simetrisi.
-- **Yazı Bulunamadı Görünümü (`[data-journal-notfound]`):**
-  - Merkezi kart (`max-width: 540px; margin: 72px auto; padding: 40px 28px; text-align: center; border: 1px solid var(--hairline); border-radius: var(--radius-xl);`): `404 · KAYIT BULUNAMADI` mono rozeti, `<h1>Aradığınız yazı bulunamadı</h1>`, kısa yönlendirici açıklama ve yan yana `Journal'a dön` (`/blog`) + `Ana sayfaya git` (`/`) butonları (`min-height: 44px`).
+- **Okuma İlerleme Çubuğu:** Yalnızca makale görünümünde `.is-article` sınıfı ile `--post-accent` renginde aktifleşir.
+- **Üst Alan (`.article-hero`):** `← Journal'a dön` linki, etiketler ve meta satırı, `<h1>` başlık, `dek` özeti ve temiz `1px solid var(--hairline)` çerçeveli `.article-cover-stage` `<canvas>` (üzerinde alt şerit rozeti bulunmaz).
+- **Gövde (`.article-body`, `max-width: 65ch`):**
+  - Düz `p`, `h2` (ek numara rozeti yok), ince sol çizgili `quote` (kutu/arka plan yok), `list` ve açık kâğıt zeminli (`--surface-code: #F6F7FA`) minimal `code` bloğu (`dil + Kopyala`).
+  - Sağ sütunda sticky `.article-toc` (mobilde `<details class="article-toc-mobile">` akordeonu).
+- **Alt Şeritler:** İnce üst ayırıcı çizgilerle ayrılmış yalın `.share-bar`, monogramsız `.article-author-box` ve `.article-pager` (`Önceki / Sonraki`).
 
 ### 5.7 Ege Yazgaç Tanıtım Bölümü (`#hakkinda`)
 
-- **Düzen (`.about-section`):** `#journal` sonrasında ince `.editorial-thread` ile ayrılır.
-- **Sol Sütun:** Bölüm mikro başlığı (`YAZAR & TASARIM MÜHENDİSİ`), `<h2>Ege Yazgaç</h2>`, *creative coding*, WebGL shader'ları ve sıfır bağımlılıklı *design system* yaklaşımını özetleyen 2 kısa paragraf, ve yetkinlik kapsülleri (`.skill-tags`: `Creative Coding`, `GLSL Shaders`, `Design Systems`, `Motion Design`, `Edge Computing`).
-- **Sağ Sütun (`.studio-principles-card`):** `border: 1px solid var(--hairline); border-radius: var(--radius-xl); padding: 28px; background: linear-gradient(180deg, #FFFFFF 0%, var(--surface-subtle) 100%);`.
-  - 3 temel mimari ilke (`01 · Tek Offscreen WebGL Context`, `02 · Saf #FFFFFF Tipografik Tuval`, `03 · Sıfır Harici Bağımlılık`) + doğrudan iletişim aksiyonları (`GitHub ↗` -> `https://github.com/miellegit`, `E-posta Gönder ↗` -> `mailto:merhaba@miel.design`, her ikisi `min-height: 44px`).
+- **Düzen (`.about-section`):** `#journal` sonrasında `border-top: 1px solid var(--hairline)` ile ayrılır.
+- **Sol Sütun:** `HAKKINDA`, `<h2>Ege Yazgaç</h2>`, 2 kısa biyografi paragrafı ve gerçek iletişim bağlantıları (`GitHub ↗` -> `https://github.com/miellegit`, `E-posta ↗` -> `mailto:merhaba@miel.design`).
+- **Sağ Sütun (`.studio-principles-card`):** Saf beyaz (`#FFFFFF`) çerçevesiz düzen; `1px solid var(--hairline)` yatay çizgilerle ayrılmış 3 mimari ilke (`01`, `02`, `03`).
 
 ### 5.8 Footer (`.site-footer`)
 
-- **Yapı:** `border-top: 1px solid var(--hairline); padding: 48px 0 60px; margin-top: var(--space-16); background: var(--bg);`.
-- **İçerik:**
-  - **Sol:** Miel yıldız imi + `Miel` wordmark + `Ege Yazgaç · 2026`.
-  - **Orta:** Dahili rota linkleri (`Ana Sayfa`, `Vitrin`, `Journal`, `Hakkında`).
-  - **Sağ:** Yalnızca gerçek bağlantılar (**GitHub** `https://github.com/miellegit` ve **E-posta** `mailto:merhaba@miel.design`). Sahte sosyal ağ ikonu veya bağlantısı bulunmaz. Tüm linkler `min-height: 44px`.
+- Düz `1px solid var(--hairline)` üst kenarlık üzerinde 3 yalın grup: `Miel · Ege Yazgaç · 2026`, dahili rota bağlantıları (`Ana Sayfa`, `Vitrin`, `Journal`, `Hakkında`) ve gerçek dış bağlantılar (**GitHub**, **E-posta**). Tüm hedefler `min-height: 44px`.
 
 ### 5.9 Dossier Okuyucu Modalı (`#reader-modal`)
 
-Mevcut sözleşme eksiksiz korunur ve görsel hiyerarşi güçlendirilir:
-- **Durum Sınıfları:** Açıkken `hidden === false` + `.is-open`, kapanış `Escape` tuşu, backdrop tıklaması veya `#reader-close` ile gerçekleşir.
-- **Katmanlar (`.reader-sheet`):**
-  1. `.reader-accent-strip` (`2.5px` üst aksan gradyan şeridi) + `.reader-hero-glow` (üst radyal parlama).
-  2. `.reader-top-bar` (`position: sticky` modal içi başlık: heykel noktası, `01 · KEPLER-442b`, tıklanıp kopyalanabilen `.reader-coords-btn`, `ESC` klavye ipucu ve `44x44px` `#reader-close` butonu).
-  3. `.reader-scroll-area` (`.reader-article`): Kategori + renk spektrum boncukları (`.reader-spectrum`) + keşif rozeti, `#reader-title` (`--text-h2`), sol aksan çubuklu `.reader-quote` italik alıntı, 3 sütunlu `.reader-telemetry` veri kartları, ve `.reader-body` gövdesi.
-  4. `.reader-nav`: `Önceki` / `Sonraki` butonları (`min-height: 44px`), ortada aktif heykeli gösteren genişleyen nokta göstergesi (`.reader-pager-dot.is-active`, `::before` ile `>= 44px` dokunma alanı) ve `01 / 03` sayacı.
+- Saf `#FFFFFF` kâğıt sheet: sade `.reader-top-bar` (`01 · KEPLER-442b`, kopyalanabilir koordinat, `44×44px` `#reader-close`), kategori + tarih rozeti, `#reader-title`, sol ince aksan çizgili `.reader-quote`, düz çizgili 3 sütun `.reader-telemetry`, `.reader-body` ve `Önceki / Sonraki` gezintisi.
 
 ---
 
 ## 6. Hareket Sistemi (Motion Design)
 
-### 6.1 Süreler ve Easing Tokenları
-
-```css
-:root {
-  --dur-instant: 140ms;
-  --dur-fast: 240ms;
-  --dur-base: 380ms;
-  --dur-slow: 680ms;
-  --dur-reveal: 860ms;
-
-  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);     /* Ana editoryal çıkış */
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1); /* Mikro etkileşim & press */
-  --ease-linear: linear;                         /* Scroll-driven çubuklar */
-}
-```
-
-### 6.2 Animasyon Kuralları ve Performans
-
-- **Yalnızca GPU Kompozit Özellikler:** Hareketlerde yalnızca `transform` ve `opacity` animasyonu kullanılır. Büyük listelerde/kart ızgaralarında pahalı `filter: blur()` reveal'dan kaçınılır:
-  ```css
-  [data-reveal] {
-    opacity: 0;
-    transform: translateY(16px);
-    transition:
-      opacity var(--dur-reveal) var(--ease-expo),
-      transform var(--dur-reveal) var(--ease-expo);
-  }
-  [data-reveal].is-visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  ```
-- **Stagger Gecikmeleri:** `[data-reveal-delay="1"]` (`70ms`), `"2"` (`140ms`), `"3"` (`210ms`).
-- **View Transitions API (Progressive Enhancement):** SPA rota geçişlerinde (`/` ↔ `/blog` ↔ `/blog/<slug>`) tarayıcı destekliyorsa ve `prefers-reduced-motion: reduce` aktif değilse `document.startViewTransition(...)` kullanılır:
-  ```css
-  ::view-transition-old(root) {
-    animation: mielViewOut 220ms var(--ease-expo) both;
-  }
-  ::view-transition-new(root) {
-    animation: mielViewIn 320ms var(--ease-expo) both;
-  }
-  @keyframes mielViewOut {
-    to { opacity: 0; transform: translateY(-4px); }
-  }
-  @keyframes mielViewIn {
-    from { opacity: 0; transform: translateY(8px); }
-  }
-  ```
-- **Hover / Press Mikro Etkileşimleri:**
-  - `.journal-card`: Hover'da `translateY(-4px)`, aktif basmada (`:active`) `scale(0.99)`.
-  - `.sculpture-caption-btn` ve `.tag-pill`: Hover'da `translateY(-2px)` (manyetik imleç offset'i `--mx`/`--my`), aktif basmada `scale(0.965)` (`var(--dur-instant)`).
-  - `.arrow-circle`: Çift ok kayma animasyonu (`translate(11px, -11px)` / `translate(0, 0)`).
-  - `.brand-glyph`: Hover'da `rotate(90deg) scale(1.16)`.
-- **`prefers-reduced-motion: reduce` Karşılıkları:**
-  - `[data-reveal]`, `.editorial-thread`: `opacity: 1 !important; transform: none !important; transition: none !important;`.
-  - `gentleFloat`, `railDotPulse`, `scrollLineBreathe` animasyonları: `animation: none !important;`.
-  - View Transitions: JS katmanında `prefersReducedMotion` true ise atlanır (`::view-transition-*` `animation: none`).
-  - `html { scroll-behavior: auto; }`.
-  - `OrbEngine`: Tek statik kare çizip `requestAnimationFrame` döngüsünü durdurur.
+- **Sakin Giriş ve Hover:** Yalnızca `transform` ve `opacity` kullanılır (`[data-reveal]`, kart hover'da `translateY(-2px)`).
+- **Sürekli Döngüsel CSS Animasyonları Yasaktır:** 3D WebGL hareketine ek `float`, `pulse`, renk kayması, dekoratif paralaks ve manyetik imleç takibi kullanılmaz.
+- **View Transitions API:** SPA geçişlerinde destekleyen tarayıcılarda kısa opaklık geçişi (`180ms` / `260ms`) uygulanır.
+- **`prefers-reduced-motion: reduce`:** Tüm CSS transition ve View Transitions devre dışı bırakılır; `OrbEngine` tek statik kare çizer.
 
 ---
 
