@@ -521,53 +521,29 @@ const FRAGMENT_SHADER = `
   }
 
   // =========================================================================
-  // MODE 4: JOURNAL ÜRETKEN 3D IŞIK KAPAĞI (journal-cover)
-  // Her yazı için uSeed + 4 renk ile benzersiz, saf beyaza uyumlu 3D form
+  // MODE 4: JOURNAL ÜRETKEN 3D MESH & OPTİK KAPAK SİSTEMİ (6 ARKAİK STİL)
   // =========================================================================
   float sdTorusZ(vec3 p, vec2 t) {
     vec2 q = vec2(length(p.xy) - t.x, p.z);
     return length(q) - t.y;
   }
 
-  float mapJournalCover(vec3 p, float t, float s1, float s2, float s3, float s4) {
-    float spanX = mix(1.0, 1.32, clamp((uAspect.x - 1.25) * 0.65, 0.0, 1.0));
-
-    p.xz = rot2((s3 - 0.5) * 0.6 + uTilt.x * 0.24 + sin(t * 0.35) * 0.08) * p.xz;
-    p.yz = rot2((s4 - 0.5) * 0.4 - uTilt.y * 0.20 + cos(t * 0.30) * 0.06) * p.yz;
-
-    // 1. Ana sıvı cam gövde
-    vec3 c0 = vec3((s1 - 0.5) * 0.72 * spanX, (s2 - 0.5) * 0.28, 0.04);
-    vec3 q0 = p - c0;
-    q0.xy = rot2((s1 - 0.5) * 1.4 + t * 0.18) * q0.xy;
-    float d0 = length(q0 * vec3(mix(0.72, 1.05, s2), mix(0.84, 1.15, s3), 1.0)) - mix(0.36, 0.46, s4);
-
-    // 2. Karşı ağırlık küresi (akışkan köprü)
-    vec3 c1 = vec3(
-      -c0.x * 0.85 + sin(t * 0.48 + s2 * 6.2831) * 0.07,
-      -c0.y * 0.75 + cos(t * 0.44 + s1 * 6.2831) * 0.06,
-      -0.06
-    );
-    float d1 = length((p - c1) * vec3(0.92, 1.04, 1.0)) - mix(0.24, 0.35, 1.0 - s1);
-
-    // 3. Eğik optik halka / prizma yayı
-    vec3 q2 = p - vec3((s4 - 0.5) * 0.25 * spanX, (s1 - 0.5) * 0.14, 0.0);
-    q2.xy = rot2(s3 * 3.14159 + t * 0.14) * q2.xy;
-    q2.yz = rot2(0.88 + s2 * 0.65) * q2.yz;
-    float ringR = mix(0.46, 0.68, s4);
-    float ringTube = mix(0.055, 0.095, s1);
-    float d2 = sdTorusZ(q2, vec2(ringR, ringTube));
-
-    float blendMain = smin(d0, d1, mix(0.34, 0.54, s3));
-    return smin(blendMain, d2, mix(0.14, 0.26, s2));
+  float mapJournalSphere(vec3 p, float t, float s1, float s2) {
+    p.xz = rot2(uTilt.x * 0.28 + t * 0.22) * p.xz;
+    p.yz = rot2(uTilt.y * 0.22 + sin(t * 0.3) * 0.08) * p.yz;
+    vec3 q = p - vec3((s1 - 0.5) * 0.24, (s2 - 0.5) * 0.16, 0.0);
+    float d0 = length(q * vec3(0.92, 1.04, 1.0)) - 0.44;
+    float d1 = length(p - vec3(-q.x * 0.9, -q.y * 0.8, 0.12)) - 0.26;
+    return smin(d0, d1, 0.34);
   }
 
-  vec3 calcJournalNormal(vec3 p, float t, float s1, float s2, float s3, float s4) {
+  vec3 calcJournalSphereNormal(vec3 p, float t, float s1, float s2) {
     vec2 e = vec2(0.014, -0.014);
     return normalize(
-      e.xyy * mapJournalCover(p + e.xyy, t, s1, s2, s3, s4) +
-      e.yyx * mapJournalCover(p + e.yyx, t, s1, s2, s3, s4) +
-      e.yxy * mapJournalCover(p + e.yxy, t, s1, s2, s3, s4) +
-      e.xxx * mapJournalCover(p + e.xxx, t, s1, s2, s3, s4)
+      e.xyy * mapJournalSphere(p + e.xyy, t, s1, s2) +
+      e.yyx * mapJournalSphere(p + e.yyx, t, s1, s2) +
+      e.yxy * mapJournalSphere(p + e.yxy, t, s1, s2) +
+      e.xxx * mapJournalSphere(p + e.xxx, t, s1, s2)
     );
   }
 
@@ -576,81 +552,169 @@ const FRAGMENT_SHADER = `
     float s2 = fract(sin(uSeed * 78.2330 + 3.71) * 24634.6345);
     float s3 = fract(sin(uSeed * 39.4250 + 6.47) * 19532.4123);
     float s4 = fract(sin(uSeed * 91.1130 + 8.29) * 51234.8765);
+    float arch = mod(floor(abs(uSeed - 0.6) / 1.42), 6.0);
 
     vec2 p = (uv - 0.5) * 2.0;
     p.x *= uAspect.x;
     float t = uTime;
+    vec2 tiltP = p + uTilt * vec2(0.16, -0.14);
 
-    // Geniş kartlarda (16:10, 21:9) dikey kırpılmayı önleyen zarif ölçek
-    float camScale = mix(0.95, 0.86, clamp((uAspect.x - 1.4) * 0.55, 0.0, 1.0));
-    vec3 ro = vec3(0.0, 0.0, 2.85 / camScale);
-    vec3 rd = normalize(vec3(p, -2.18));
+    // Zengin tam-tuval (full-bleed) domain-warped mesh gradyan zemini
+    float nA = fbm3(vec3(tiltP * 0.72 + vec2(s1 * 3.1, s2 * 2.7), t * 0.10 + uSeed * 0.4));
+    float nB = fbm3(vec3(tiltP * 1.12 + vec2(nA * 0.85, s3 * 4.2), -t * 0.08 + 2.3));
+    vec2 warp = tiltP + vec2(nA - 0.5, nB - 0.5) * 0.65;
 
-    float dist = 0.0;
-    float minD = 10.0;
-    bool hit = false;
-    vec3 pos = ro;
+    float g0 = smoothstep(-1.1, 1.0, warp.x * 0.62 + warp.y * 0.48);
+    float g1 = smoothstep(-0.9, 1.0, length(warp - vec2((s2 - 0.5) * 0.9, (s1 - 0.5) * 0.7)));
+    float g2 = smoothstep(0.18, 0.86, nB);
 
-    for (int i = 0; i < 20; i++) {
-      pos = ro + rd * dist;
-      float d = mapJournalCover(pos, t, s1, s2, s3, s4);
-      minD = min(minD, d);
-      if (d < 0.008) { hit = true; break; }
-      dist += d * 0.88;
-      if (dist > 4.6) break;
+    vec3 lightPorcelain = mix(vec3(0.985, 0.988, 0.996), uColor0, 0.38);
+    vec3 meshCol = mix(lightPorcelain, mix(uColor1, vec3(1.0), 0.24), g0 * 0.72);
+    meshCol = mix(meshCol, mix(uColor2, vec3(1.0), 0.16), (1.0 - g1) * 0.58);
+    meshCol = mix(meshCol, mix(uColor3, vec3(1.0), 0.22), g2 * 0.52);
+
+    // Kenarlara dogru zarif aydınlık vinyet + mikro optik kontur çizgileri
+    float vignette = smoothstep(0.35, 1.85, length(p / vec2(max(uAspect.x, 1.0), 1.0)));
+    meshCol = mix(meshCol, vec3(0.975, 0.98, 0.992), vignette * 0.34);
+
+    if (arch < 0.5) {
+      // STİL 0: Liquid Silk Aurora & Chromatic Glass Lens
+      vec2 sp = rot2(0.45) * warp;
+      float ribbon = exp(-abs(sp.y - sin(sp.x * 2.2 + t * 0.28) * 0.28) * 2.4);
+      meshCol = mix(meshCol, mix(uColor2, uColor3, 0.5 + 0.5 * sin(sp.x * 1.8)), ribbon * 0.32);
+
+      vec3 ro = vec3(0.0, 0.0, 2.75);
+      vec3 rd = normalize(vec3(p, -2.25));
+      float dist = 0.0;
+      float minD = 10.0;
+      bool hit = false;
+      vec3 pos = ro;
+      for (int i = 0; i < 18; i++) {
+        pos = ro + rd * dist;
+        float d = mapJournalSphere(pos, t, s1, s2);
+        minD = min(minD, d);
+        if (d < 0.009) { hit = true; break; }
+        dist += d * 0.88;
+        if (dist > 4.2) break;
+      }
+      float aura = exp(-max(minD, 0.0) * 3.4) * 0.36;
+      meshCol = mix(meshCol, mix(uColor2, vec3(1.0), 0.5), aura * 0.55);
+      if (hit) {
+        vec3 n = calcJournalSphereNormal(pos, t, s1, s2);
+        vec3 vd = -rd;
+        float ndv = clamp(dot(n, vd), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndv, 2.2);
+        vec3 keyL = normalize(vec3(-0.45 + uTilt.x * 0.3, 0.65 - uTilt.y * 0.3, 0.82));
+        float spec = pow(max(dot(n, normalize(keyL + vd)), 0.0), 34.0);
+        vec3 glass = mix(meshCol * 0.96 + uColor1 * 0.14, mix(uColor2, uColor3, 0.55), 0.38);
+        glass = mix(glass, mix(uColor3, vec3(1.0), 0.72), fresnel * 0.82);
+        glass += vec3(1.0) * (spec * 0.58 + pow(max(dot(n, keyL), 0.0), 3.0) * 0.16);
+        meshCol = mix(meshCol, glass, smoothstep(0.0, 0.18, ndv));
+      }
+    } else if (arch < 1.5) {
+      // STİL 1: Folded Prismatic Light Ribbons
+      vec2 rp = rot2(-0.52 + uTilt.x * 0.12) * (tiltP + vec2(0.0, nA * 0.24));
+      float wave1 = sin(rp.y * 5.2 + sin(rp.x * 2.4 + t * 0.35) * 0.9);
+      float wave2 = sin(rp.y * 8.6 - cos(rp.x * 3.1 - t * 0.26) * 0.7);
+      float fold1 = smoothstep(-0.2, 0.9, wave1);
+      float crest1 = pow(clamp(1.0 - abs(wave1), 0.0, 1.0), 5.0);
+      float crest2 = pow(clamp(1.0 - abs(wave2), 0.0, 1.0), 6.0);
+      meshCol = mix(meshCol, mix(uColor1, uColor2, 0.5 + 0.5 * sin(rp.x * 1.4)), fold1 * 0.42);
+      meshCol += mix(uColor0, vec3(1.0), 0.45) * crest1 * 0.34;
+      meshCol = mix(meshCol, mix(uColor3, vec3(1.0), 0.5), crest2 * 0.28);
+      float bloom = exp(-length(tiltP - vec2(-0.28, 0.14)) * 1.65);
+      meshCol += mix(uColor0, vec3(1.0), 0.35) * bloom * 0.24;
+    } else if (arch < 2.5) {
+      // STİL 2: Concentric Caustic Interference & Tilted Ring
+      vec2 center = vec2(-0.18 + uTilt.x * 0.1, 0.06 - uTilt.y * 0.08);
+      vec2 dp = p - center;
+      float r = length(dp);
+      float ripple = sin(r * 18.0 - t * 0.8 + nA * 2.2) * 0.5 + 0.5;
+      float ringFade = exp(-r * 1.35);
+      meshCol = mix(meshCol, mix(uColor2, vec3(1.0), 0.55), pow(ripple, 3.0) * ringFade * 0.36);
+
+      vec3 ro = vec3(0.0, 0.0, 2.8);
+      vec3 rd = normalize(vec3(p, -2.25));
+      float dist = 0.0;
+      float minD = 10.0;
+      bool hit = false;
+      vec3 pos = ro;
+      for (int i = 0; i < 18; i++) {
+        pos = ro + rd * dist;
+        vec3 q = pos;
+        q.xz = rot2(0.62 + uTilt.x * 0.3 + t * 0.18) * q.xz;
+        q.yz = rot2(0.86 - uTilt.y * 0.24) * q.yz;
+        float d = sdTorusZ(q, vec2(0.56, 0.105));
+        minD = min(minD, d);
+        if (d < 0.008) { hit = true; break; }
+        dist += d * 0.88;
+        if (dist > 4.2) break;
+      }
+      meshCol += mix(uColor2, uColor3, 0.5) * exp(-max(minD, 0.0) * 4.5) * 0.28;
+      if (hit) {
+        vec2 e = vec2(0.012, -0.012);
+        vec3 q = pos;
+        q.xz = rot2(0.62 + uTilt.x * 0.3 + t * 0.18) * q.xz;
+        q.yz = rot2(0.86 - uTilt.y * 0.24) * q.yz;
+        vec3 n = normalize(vec3(
+          sdTorusZ(q + e.xyy, vec2(0.56, 0.105)) - sdTorusZ(q - e.xyy, vec2(0.56, 0.105)),
+          sdTorusZ(q + e.yxy, vec2(0.56, 0.105)) - sdTorusZ(q - e.yxy, vec2(0.56, 0.105)),
+          sdTorusZ(q + e.yyx, vec2(0.56, 0.105)) - sdTorusZ(q - e.yyx, vec2(0.56, 0.105))
+        ));
+        float ndv = clamp(abs(dot(n, -rd)), 0.0, 1.0);
+        float fres = pow(1.0 - ndv, 1.8);
+        vec3 ringCol = mix(uColor1, uColor2, 0.5 + 0.5 * sin(pos.x * 3.0 + pos.y * 2.0));
+        ringCol = mix(ringCol, vec3(1.0), fres * 0.65 + 0.18);
+        meshCol = mix(meshCol, ringCol, 0.88);
+      }
+    } else if (arch < 3.5) {
+      // STİL 3: Sculpted Liquid Glass Topography
+      vec2 tp = rot2(0.32) * tiltP;
+      float h = sin(tp.x * 3.8 + nA * 4.2 + t * 0.22) + cos(tp.y * 4.4 - nB * 3.6);
+      float contour = smoothstep(0.86, 0.98, abs(sin(h * 3.14159)));
+      float ridge = smoothstep(-0.3, 1.3, h);
+      vec3 topoCol = mix(meshCol, mix(uColor1, uColor2, 0.55), ridge * 0.38);
+      topoCol = mix(topoCol, vec3(1.0), contour * 0.42);
+      float spec = pow(clamp(sin(h * 1.4 + 0.6), 0.0, 1.0), 6.0);
+      meshCol = topoCol + mix(uColor3, vec3(1.0), 0.5) * spec * 0.24;
+    } else if (arch < 4.5) {
+      // STİL 4: Fluted Architectural Glass Columns
+      float cols = 14.0;
+      float cell = fract(uv.x * cols);
+      float cellId = floor(uv.x * cols);
+      float lens = (cell - 0.5) * 2.0;
+      vec2 refrUv = vec2(clamp(uv.x + lens * 0.032 + uTilt.x * 0.02, 0.0, 1.0), uv.y);
+      float rnA = fbm3(vec3((refrUv - 0.5) * 1.9 + vec2(s1 * 2.0, s2 * 2.0), t * 0.09));
+      vec3 fluteCol = mix(uColor1, uColor2, smoothstep(0.15, 0.85, refrUv.y + (rnA - 0.5) * 0.45));
+      fluteCol = mix(fluteCol, mix(uColor3, vec3(1.0), 0.35), smoothstep(0.2, 0.9, refrUv.x));
+      float ribEdge = pow(abs(lens), 3.4);
+      float ribCenter = pow(max(0.0, 1.0 - abs(lens)), 4.0);
+      fluteCol = mix(fluteCol, vec3(1.0), ribCenter * 0.28 + ribEdge * 0.36);
+      fluteCol *= 0.96 + 0.04 * sin(cellId * 1.7);
+      meshCol = mix(meshCol, fluteCol, 0.68);
+    } else {
+      // STİL 5: Twin Sweeping Caustic Arcs & Luminous Pearl Core
+      vec2 cp = tiltP;
+      float arcA = exp(-abs(cp.y - (cp.x * cp.x * 0.42 - 0.22)) * 3.8);
+      float arcB = exp(-abs(cp.y + (cp.x * cp.x * 0.36 - 0.18)) * 4.2);
+      meshCol = mix(meshCol, mix(uColor1, uColor2, 0.5 + 0.5 * cp.x), arcA * 0.46);
+      meshCol = mix(meshCol, mix(uColor2, uColor3, 0.5 - 0.5 * cp.x), arcB * 0.42);
+      float coreDist = length(cp - vec2(0.0, 0.02));
+      float halo = exp(-coreDist * 2.8);
+      float pearl = 1.0 - smoothstep(0.22, 0.255, coreDist);
+      vec3 pearlGrad = mix(uColor0, uColor3, smoothstep(-0.22, 0.22, cp.x - cp.y));
+      pearlGrad += vec3(1.0) * pow(max(0.0, 1.0 - length(cp - vec2(-0.08, 0.09)) * 3.8), 2.5) * 0.62;
+      meshCol += mix(uColor3, vec3(1.0), 0.45) * halo * 0.32;
+      meshCol = mix(meshCol, clamp(pearlGrad, 0.0, 1.0), pearl * 0.92);
     }
 
-    // Dış kenarlarda saf beyaza yumuşak dağılma
-    vec2 edgeCoord = abs(uv - 0.5) * 2.0;
-    float edgeMask = (1.0 - smoothstep(0.68, 1.0, edgeCoord.x)) * (1.0 - smoothstep(0.68, 1.0, edgeCoord.y));
+    // Ince editoryal koordinat izgara aksani + film gren dokusu
+    vec2 gridUv = abs(fract(uv * vec2(8.0, 5.0)) - 0.5);
+    float fineGrid = step(0.492, max(gridUv.x, gridUv.y));
+    meshCol = mix(meshCol, vec3(1.0), fineGrid * 0.14);
+    meshCol += vec3(filmGrain(uv, floor(t * 7.0)) * uGrain * 0.85);
 
-    // Tohum açılı ipeksi atmosferik şerit (arka plan ışık tülü)
-    float flowAngle = s3 * 3.14159;
-    vec2 fp = rot2(flowAngle) * (uv - 0.5);
-    float ribbonField = exp(-abs(fp.y + sin(fp.x * 3.6 + s1 * 6.28 + t * 0.25) * 0.14) * 4.8);
-    vec3 veilCol = mix(uColor1, uColor3, smoothstep(-0.5, 0.5, fp.x));
-    veilCol = mix(veilCol, vec3(1.0), 0.32);
-
-    if (!hit) {
-      float aura = exp(-max(minD, 0.0) * 4.2) * 0.36;
-      float veilAlpha = clamp((aura + ribbonField * 0.15) * (0.35 + 0.65 * edgeMask), 0.0, 0.52);
-      if (veilAlpha <= 0.002) discard;
-      vec3 bgCol = mix(veilCol, uColor0, clamp(aura * 0.45, 0.0, 1.0));
-      bgCol += vec3(filmGrain(uv, floor(t * 6.0)) * uGrain * 0.65);
-      return vec4(clamp(bgCol, 0.0, 1.0), veilAlpha);
-    }
-
-    vec3 n = calcJournalNormal(pos, t, s1, s2, s3, s4);
-    vec3 vd = -rd;
-    float ndv = clamp(dot(n, vd), 0.0, 1.0);
-
-    float f1 = fbm3(pos * 1.25 + vec3(uSeed * 1.7, t * 0.12, -t * 0.09));
-    float wave = sin(dot(pos.xy, vec2(cos(flowAngle), sin(flowAngle))) * mix(2.2, 4.2, s4) + f1 * 3.2 - t * 0.35) * 0.5 + 0.5;
-
-    // 4 renkli üretken hacim harmanı (saf beyaz üzerinde aydınlık kalacak şekilde dengeli)
-    vec3 col = mix(uColor0, uColor1, smoothstep(0.14, 0.84, f1 * 0.72 + wave * 0.34));
-    col = mix(col, uColor2, smoothstep(0.32, 0.88, wave * 0.74 + (1.0 - ndv) * 0.28) * 0.84);
-    col = mix(col, uColor3, smoothstep(0.42, 0.94, f1 * 0.55 + (1.0 - ndv) * 0.50) * 0.72);
-    col = mix(col, vec3(1.0), 0.08);
-
-    vec3 keyL = normalize(vec3(-0.46 + uTilt.x * 0.28, 0.64 - uTilt.y * 0.26, 0.82));
-    vec3 rimL = normalize(vec3(0.55, -0.45, 0.48));
-    float diff = clamp((dot(n, keyL) + 0.58) / 1.58, 0.0, 1.0);
-    col = mix(col * 0.84, col * 1.12, diff);
-
-    float fresnel = pow(1.0 - ndv, 2.0);
-    col = mix(col, mix(uColor3, vec3(1.0), 0.60), fresnel * 0.72);
-    col += uColor1 * max(dot(n, rimL), 0.0) * 0.14;
-
-    float spec = pow(max(dot(n, normalize(keyL + vd)), 0.0), 32.0);
-    float sheen = pow(max(dot(n, normalize(keyL + vd)), 0.0), 8.0);
-    col += vec3(1.0) * (spec * 0.42 + sheen * 0.14);
-    col += vec3(filmGrain(uv, floor(t * 7.0)) * uGrain);
-
-    float softEdge = smoothstep(0.0, 0.24, ndv);
-    vec3 outCol = mix(veilCol, col, softEdge);
-    float outAlpha = clamp(mix(0.36, 0.98, softEdge) * (0.45 + 0.55 * edgeMask), 0.0, 1.0);
-    return vec4(clamp(outCol, 0.0, 1.0), outAlpha);
+    return vec4(clamp(meshCol, 0.0, 1.0), 1.0);
   }
 
   void main() {
@@ -994,9 +1058,10 @@ export class OrbEngine {
     if (inView) {
       this.renderSingle(st, (performance.now() - this.startTime) * 0.001);
       if (!st.static) this.start();
-    } else if (!isCover) {
+    } else {
       const renderIdle = () => {
         if (this.items.get(canvas) === st && !st.visible && !st.rendered) {
+          this._syncCanvasSize(st);
           this.renderSingle(st, (performance.now() - this.startTime) * 0.001);
         }
       };

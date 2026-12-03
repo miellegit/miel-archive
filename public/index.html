@@ -136,6 +136,11 @@
       <!-- 01 · MIEL ANITSAL HERO & ÜST KENAR 3D PORSELEN KEMERİ (Kepler-442b) -->
       <section class="hero-crown-section" id="kepler-442b" tabindex="-1">
         <div class="hero-ambient-veil" aria-hidden="true"></div>
+        <svg class="hero-grid-ornament" viewBox="0 0 1200 680" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="60" y1="96" x2="1140" y2="96" stroke="rgba(9,9,14,0.045)" stroke-width="1" />
+          <line x1="60" y1="584" x2="1140" y2="584" stroke="rgba(9,9,14,0.045)" stroke-width="1" />
+          <path d="M48 96H72M60 84V108M1128 96H1152M1140 84V108M48 584H72M60 572V596M1128 584H1152M1140 572V596" stroke="rgba(59,123,255,0.28)" stroke-width="1" />
+        </svg>
 
         <div
           class="crown-canvas-stage"
@@ -239,65 +244,73 @@
         </header>
 
         <!-- 02 · AURELIA IX -->
-        <section class="sculpture-band band-solar container" id="aurelia-ix" aria-labelledby="heading-aurelia-ix">
-          <h3 class="sr-only" id="heading-aurelia-ix">02 · Aurelia IX — Tutulma Ufku</h3>
-          <div class="sculpture-row" data-reveal>
-            <div class="sculpture-band-top">
-              <div class="section-micro-header">
-                <span class="micro-accent-dot dot-02" aria-hidden="true"></span>
-                <span class="mono-meta"><strong class="meta-strong">02</strong> <span class="muted-slash">/ 04</span></span>
-                <span class="micro-dash" aria-hidden="true"></span>
-                <span class="mono-meta muted">TUTULMA UFKU</span>
-              </div>
-              <span class="mono-meta muted sculpture-coords-chip">RA 06h 42m · -18°</span>
-            </div>
-
-            <div
-              class="eclipse-stage"
-              id="crystal-stage"
-              role="button"
-              tabindex="0"
-              data-open-note="aurelia-ix"
-              aria-label="Aurelia IX — Tutulma Ufku 3D ışık çalışmasını incele"
-            >
-              <div class="stage-ambient-glow glow-solar" aria-hidden="true"></div>
-              <div class="eclipse-float-wrap" data-parallax="-0.04">
-                <canvas
-                  id="crystal-canvas"
-                  class="eclipse-canvas"
-                  width="600"
-                  height="600"
-                  aria-hidden="true"
-                ></canvas>
-              </div>
-              <span class="stage-cue-pill" aria-hidden="true">
-                <span>İncele</span>
-                <span class="stage-cue-arrow">↗</span>
-              </span>
-            </div>
-
-            <button type="button" class="sculpture-caption-btn accent-02" data-magnetic data-open-note="aurelia-ix">
-              <span class="accent-dot dot-02" aria-hidden="true"></span>
-              <span class="mono-meta">02 · AURELIA IX</span>
-              <span class="caption-sep" aria-hidden="true"></span>
-              <span class="mono-meta muted caption-sub">RA 06h 42m · -18°</span>
-              <span class="arrow-circle" aria-hidden="true">
-                <span class="arrow-track">
-                  <span class="arrow-glyph">↗</span>
-                  <span class="arrow-glyph arrow-clone">↗</span>
+        <section class="sculpture-band sculpture-band--split-left band-solar container" id="aurelia-ix" aria-labelledby="heading-aurelia-ix">
+          <div class="sculpture-row sculpture-split-grid" data-reveal>
+            <div class="sculpture-stage-col">
+              <div
+                class="eclipse-stage"
+                id="crystal-stage"
+                role="button"
+                tabindex="0"
+                data-open-note="aurelia-ix"
+                aria-label="Aurelia IX — Tutulma Ufku 3D ışık çalışmasını incele"
+              >
+                <div class="stage-ambient-glow glow-solar" aria-hidden="true"></div>
+                <div class="eclipse-float-wrap" data-parallax="-0.04">
+                  <canvas
+                    id="crystal-canvas"
+                    class="eclipse-canvas"
+                    width="600"
+                    height="600"
+                    aria-hidden="true"
+                  ></canvas>
+                </div>
+                <span class="stage-cue-pill" aria-hidden="true">
+                  <span>İncele</span>
+                  <span class="stage-cue-arrow">↗</span>
                 </span>
-              </span>
-            </button>
+              </div>
+            </div>
 
-            <p class="sculpture-footnote" id="aurelia-footnote">
-              Ebedi gün batımında asılı kalan kilitli ufuk.
-            </p>
-            <div class="sculpture-spec-row" aria-hidden="true">
-              <span>482 Işık Yılı</span>
-              <span class="spec-dot">·</span>
-              <span>19,4 Gün</span>
-              <span class="spec-dot">·</span>
-              <span>+340° / -45°C</span>
+            <div class="sculpture-editorial-col">
+              <span class="sculpture-editorial-numeral" aria-hidden="true">02</span>
+              <div class="sculpture-band-top">
+                <div class="section-micro-header">
+                  <span class="micro-accent-dot dot-02" aria-hidden="true"></span>
+                  <span class="mono-meta"><strong class="meta-strong">02</strong> <span class="muted-slash">/ 04</span></span>
+                  <span class="micro-dash" aria-hidden="true"></span>
+                  <span class="mono-meta muted">TUTULMA UFKU</span>
+                </div>
+                <span class="mono-meta muted sculpture-coords-chip">RA 06h 42m · -18°</span>
+              </div>
+
+              <h3 class="sculpture-editorial-title" id="heading-aurelia-ix">Aurelia IX</h3>
+              <p class="sculpture-editorial-sub serif-italic">Kilit yörünge &amp; ebedi gün batımı</p>
+
+              <p class="sculpture-footnote" id="aurelia-footnote">
+                Ebedi gün batımında asılı kalan kilitli ufuk.
+              </p>
+
+              <div class="sculpture-spec-row" aria-hidden="true">
+                <span>482 Işık Yılı</span>
+                <span class="spec-dot">·</span>
+                <span>19,4 Gün</span>
+                <span class="spec-dot">·</span>
+                <span>+340° / -45°C</span>
+              </div>
+
+              <button type="button" class="sculpture-caption-btn accent-02" data-magnetic data-open-note="aurelia-ix">
+                <span class="accent-dot dot-02" aria-hidden="true"></span>
+                <span class="mono-meta">02 · AURELIA IX</span>
+                <span class="caption-sep" aria-hidden="true"></span>
+                <span class="mono-meta muted caption-sub">RA 06h 42m · -18°</span>
+                <span class="arrow-circle" aria-hidden="true">
+                  <span class="arrow-track">
+                    <span class="arrow-glyph">↗</span>
+                    <span class="arrow-glyph arrow-clone">↗</span>
+                  </span>
+                </span>
+              </button>
             </div>
           </div>
         </section>
@@ -305,7 +318,7 @@
         <div class="editorial-thread" data-reveal aria-hidden="true"></div>
 
         <!-- 03 · NYX-901 -->
-        <section class="sculpture-band band-orbital container" id="nyx-901" aria-labelledby="heading-nyx-901">
+        <section class="sculpture-band sculpture-band--panoramic band-orbital container" id="nyx-901" aria-labelledby="heading-nyx-901">
           <h3 class="sr-only" id="heading-nyx-901">03 · Nyx-901 — Işık Yörüngesi</h3>
           <div class="sculpture-row" data-reveal>
             <div class="sculpture-band-top">
@@ -388,65 +401,73 @@
         <div class="editorial-thread" data-reveal aria-hidden="true"></div>
 
         <!-- 04 · LYRA-7c -->
-        <section class="sculpture-band band-prism sculpture-band-closing container" id="lyra-7c" aria-labelledby="heading-lyra-7c">
-          <h3 class="sr-only" id="heading-lyra-7c">04 · Lyra-7c — Prizma Halkası</h3>
-          <div class="sculpture-row" data-reveal>
-            <div class="sculpture-band-top">
-              <div class="section-micro-header">
-                <span class="micro-accent-dot dot-04" aria-hidden="true"></span>
-                <span class="mono-meta"><strong class="meta-strong">04</strong> <span class="muted-slash">/ 04</span></span>
-                <span class="micro-dash" aria-hidden="true"></span>
-                <span class="mono-meta muted">PRİZMA HALKASI</span>
+        <section class="sculpture-band sculpture-band--split-right band-prism sculpture-band-closing container" id="lyra-7c" aria-labelledby="heading-lyra-7c">
+          <div class="sculpture-row sculpture-split-grid" data-reveal>
+            <div class="sculpture-editorial-col">
+              <span class="sculpture-editorial-numeral" aria-hidden="true">04</span>
+              <div class="sculpture-band-top">
+                <div class="section-micro-header">
+                  <span class="micro-accent-dot dot-04" aria-hidden="true"></span>
+                  <span class="mono-meta"><strong class="meta-strong">04</strong> <span class="muted-slash">/ 04</span></span>
+                  <span class="micro-dash" aria-hidden="true"></span>
+                  <span class="mono-meta muted">PRİZMA HALKASI</span>
+                </div>
+                <span class="mono-meta muted sculpture-coords-chip">RA 18h 36m · +38°</span>
               </div>
-              <span class="mono-meta muted sculpture-coords-chip">RA 18h 36m · +38°</span>
-            </div>
 
-            <div
-              class="prism-stage"
-              id="prism-stage"
-              role="button"
-              tabindex="0"
-              data-open-note="lyra-7c"
-              aria-label="Lyra-7c — Prizma Halkası 3D ışık çalışmasını incele"
-            >
-              <div class="stage-ambient-glow glow-prism" aria-hidden="true"></div>
-              <div class="prism-float-wrap" data-parallax="-0.035">
-                <canvas
-                  id="prism-canvas"
-                  class="prism-canvas"
-                  width="600"
-                  height="600"
-                  aria-hidden="true"
-                ></canvas>
+              <h3 class="sculpture-editorial-title" id="heading-lyra-7c">Lyra-7c</h3>
+              <p class="sculpture-editorial-sub serif-italic">Kromatik kırılım &amp; merkez inci</p>
+
+              <p class="sculpture-footnote" id="lyra-footnote">
+                Kendi ışığını büken kıvrımlı prizma halkası ve merkez inci.
+              </p>
+
+              <div class="sculpture-spec-row" aria-hidden="true">
+                <span>940 Işık Yılı</span>
+                <span class="spec-dot">·</span>
+                <span>3 Katmanlı Halka</span>
+                <span class="spec-dot">·</span>
+                <span>44,8 Gün</span>
               </div>
-              <span class="stage-cue-pill" aria-hidden="true">
-                <span>İncele</span>
-                <span class="stage-cue-arrow">↗</span>
-              </span>
-            </div>
 
-            <button type="button" class="sculpture-caption-btn accent-04" data-magnetic data-open-note="lyra-7c">
-              <span class="accent-dot dot-04" aria-hidden="true"></span>
-              <span class="mono-meta">04 · LYRA-7c</span>
-              <span class="caption-sep" aria-hidden="true"></span>
-              <span class="mono-meta muted caption-sub">RA 18h 36m · +38°</span>
-              <span class="arrow-circle" aria-hidden="true">
-                <span class="arrow-track">
-                  <span class="arrow-glyph">↗</span>
-                  <span class="arrow-glyph arrow-clone">↗</span>
+              <button type="button" class="sculpture-caption-btn accent-04" data-magnetic data-open-note="lyra-7c">
+                <span class="accent-dot dot-04" aria-hidden="true"></span>
+                <span class="mono-meta">04 · LYRA-7c</span>
+                <span class="caption-sep" aria-hidden="true"></span>
+                <span class="mono-meta muted caption-sub">RA 18h 36m · +38°</span>
+                <span class="arrow-circle" aria-hidden="true">
+                  <span class="arrow-track">
+                    <span class="arrow-glyph">↗</span>
+                    <span class="arrow-glyph arrow-clone">↗</span>
+                  </span>
                 </span>
-              </span>
-            </button>
+              </button>
+            </div>
 
-            <p class="sculpture-footnote" id="lyra-footnote">
-              Kendi ışığını büken kıvrımlı prizma halkası ve merkez inci.
-            </p>
-            <div class="sculpture-spec-row" aria-hidden="true">
-              <span>940 Işık Yılı</span>
-              <span class="spec-dot">·</span>
-              <span>3 Katmanlı Halka</span>
-              <span class="spec-dot">·</span>
-              <span>44,8 Gün</span>
+            <div class="sculpture-stage-col">
+              <div
+                class="prism-stage"
+                id="prism-stage"
+                role="button"
+                tabindex="0"
+                data-open-note="lyra-7c"
+                aria-label="Lyra-7c — Prizma Halkası 3D ışık çalışmasını incele"
+              >
+                <div class="stage-ambient-glow glow-prism" aria-hidden="true"></div>
+                <div class="prism-float-wrap" data-parallax="-0.035">
+                  <canvas
+                    id="prism-canvas"
+                    class="prism-canvas"
+                    width="600"
+                    height="600"
+                    aria-hidden="true"
+                  ></canvas>
+                </div>
+                <span class="stage-cue-pill" aria-hidden="true">
+                  <span>İncele</span>
+                  <span class="stage-cue-arrow">↗</span>
+                </span>
+              </div>
             </div>
           </div>
         </section>
@@ -491,6 +512,20 @@
             <p class="about-text">
               Her bir ışık heykeli poligon mesh'leri olmadan doğrudan matematiksel mesafe alanlarından (SDF) doğar; <strong>Journal</strong>'da ise bu heykellerin arkasındaki tipografi, <em>motion design</em> ve <em>edge computing</em> kararlarını paylaşıyorum.
             </p>
+            <div class="studio-metrics-strip" aria-label="Stüdyo özeti">
+              <div class="studio-metric">
+                <span class="studio-metric-value">04</span>
+                <span class="mono-meta muted">3D WebGL Heykel</span>
+              </div>
+              <div class="studio-metric">
+                <span class="studio-metric-value">06</span>
+                <span class="mono-meta muted">Journal Yazısı</span>
+              </div>
+              <div class="studio-metric">
+                <span class="studio-metric-value">0</span>
+                <span class="mono-meta muted">Harici Kütüphane</span>
+              </div>
+            </div>
             <ul class="skill-tags" aria-label="Uzmanlık alanları">
               <li>Creative Coding</li>
               <li>GLSL Shaders</li>
@@ -501,7 +536,8 @@
           </div>
 
           <aside class="studio-principles-card" aria-label="Stüdyo mimari ilkeleri">
-            <span class="mono-meta muted">MİMARİ İLKELER</span>
+            <div class="principles-ambient-mesh" aria-hidden="true"></div>
+            <span class="mono-meta principles-kicker">MİMARİ İLKELER</span>
             <ol class="principles-list">
               <li>
                 <span class="mono-meta principle-num">01</span>
