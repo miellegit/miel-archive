@@ -170,13 +170,41 @@
             </a>
           </div>
         </div>
+
+        <nav class="hero-index-bar container" aria-label="Heykel dizini">
+          <button type="button" class="hero-index-item" data-open-note="kepler-442b">
+            <span class="mono-meta muted hero-index-num">01</span>
+            <span class="hero-index-title">Kepler-442b</span>
+            <span class="hero-index-sub">Porselen Kemer</span>
+          </button>
+          <a href="#aurelia-ix" class="hero-index-item" data-spa-link>
+            <span class="mono-meta muted hero-index-num">02</span>
+            <span class="hero-index-title">Aurelia IX</span>
+            <span class="hero-index-sub">Tutulma Ufku</span>
+          </a>
+          <a href="#nyx-901" class="hero-index-item" data-spa-link>
+            <span class="mono-meta muted hero-index-num">03</span>
+            <span class="hero-index-title">Nyx-901</span>
+            <span class="hero-index-sub">Işık Yörüngesi</span>
+          </a>
+          <a href="#lyra-7c" class="hero-index-item" data-spa-link>
+            <span class="mono-meta muted hero-index-num">04</span>
+            <span class="hero-index-title">Lyra-7c</span>
+            <span class="hero-index-sub">Prizma Halkası</span>
+          </a>
+        </nav>
       </section>
 
       <!-- 3D HEYKEL VİTRİNİ -->
       <section class="showcase-section" id="vitrin" aria-labelledby="heading-vitrin">
         <header class="showcase-header container" data-reveal>
-          <span class="mono-meta muted">VİTRİN · 04 ESER</span>
-          <h2 class="section-heading" id="heading-vitrin">3D ışık formları</h2>
+          <div class="section-head-copy">
+            <span class="mono-meta muted">VİTRİN · 04 ESER</span>
+            <h2 class="section-heading" id="heading-vitrin">3D ışık formları</h2>
+          </div>
+          <p class="showcase-lead">
+            Poligon mesh olmadan, saf GLSL mesafe alanlarıyla gerçek zamanlı çizilir; her formu sürükleyip çevirebilirsin.
+          </p>
         </header>
 
         <!-- 02 · AURELIA IX -->
@@ -184,7 +212,7 @@
           <div class="sculpture-row sculpture-split-grid" data-reveal>
             <div class="sculpture-stage-col">
               <div
-                class="eclipse-stage"
+                class="eclipse-stage sculpture-stage-surface"
                 id="crystal-stage"
                 role="button"
                 tabindex="0"
@@ -211,8 +239,9 @@
               <span class="mono-meta muted">02 / 04 · TUTULMA UFKU</span>
               <h3 class="sculpture-editorial-title" id="heading-aurelia-ix">Aurelia IX</h3>
               <p class="sculpture-footnote" id="aurelia-footnote">
-                Ebedi gün batımında asılı kalan kilitli ufuk.
+                Bir yüzü sonsuz tutulmaya, diğer yüzü derin geceye bakan kütleçekim kilitli sınır dünyası.
               </p>
+              <dl class="sculpture-specs" id="aurelia-specs" aria-label="Aurelia IX verileri"></dl>
               <button type="button" class="sculpture-open-link" data-open-note="aurelia-ix">
                 <span>Detayları incele</span>
                 <span aria-hidden="true">↗</span>
@@ -222,66 +251,16 @@
         </section>
 
         <!-- 03 · NYX-901 -->
-        <section class="sculpture-band sculpture-band--panoramic band-orbital container" id="nyx-901" aria-labelledby="heading-nyx-901">
-          <div class="sculpture-row" data-reveal>
-            <span class="mono-meta muted">03 / 04 · IŞIK YÖRÜNGESİ</span>
-
-            <div
-              class="constellation-stage"
-              id="constellation-stage"
-              role="button"
-              tabindex="0"
-              data-open-note="nyx-901"
-              aria-label="Nyx-901 — Işık Yörüngesi 3D çalışmasını incele"
-            >
-              <svg class="orbital-rings-svg" viewBox="0 0 500 500" fill="none" aria-hidden="true">
-                <circle cx="250" cy="250" r="171.25" stroke="rgba(10, 10, 14, 0.08)" stroke-width="1" />
-                <circle cx="250" cy="250" r="212" stroke="rgba(10, 10, 14, 0.045)" stroke-width="1" />
-                <circle cx="250" cy="250" r="245" stroke="rgba(10, 10, 14, 0.024)" stroke-width="1" />
-              </svg>
-
-              <div class="constellation-float-wrap">
-                <canvas
-                  id="constellation-canvas"
-                  class="constellation-canvas"
-                  width="680"
-                  height="680"
-                  aria-hidden="true"
-                ></canvas>
-              </div>
-
-              <div class="constellation-center-copy" aria-hidden="true">
-                <span class="constellation-serif">Sessiz</span>
-                <span class="constellation-serif serif-italic">Yörünge</span>
-              </div>
-
-              <span class="stage-cue-pill" aria-hidden="true">
-                <span>İncele</span>
-                <span class="stage-cue-arrow">↗</span>
-              </span>
-            </div>
-
-            <h3 class="sculpture-editorial-title" id="heading-nyx-901">Nyx-901</h3>
-            <p class="sculpture-footnote" id="nyx-footnote">
-              Sekiz küre, tek bir sessiz merkez.
-            </p>
-            <button type="button" class="sculpture-open-link" data-open-note="nyx-901">
-              <span>Detayları incele</span>
-              <span aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </section>
-
-        <!-- 04 · LYRA-7c -->
-        <section class="sculpture-band sculpture-band--split-right band-prism sculpture-band-closing container" id="lyra-7c" aria-labelledby="heading-lyra-7c">
+        <section class="sculpture-band sculpture-band--split-right band-orbital container" id="nyx-901" aria-labelledby="heading-nyx-901">
           <div class="sculpture-row sculpture-split-grid" data-reveal>
             <div class="sculpture-editorial-col">
-              <span class="mono-meta muted">04 / 04 · PRİZMA HALKASI</span>
-              <h3 class="sculpture-editorial-title" id="heading-lyra-7c">Lyra-7c</h3>
-              <p class="sculpture-footnote" id="lyra-footnote">
-                Kendi ışığını büken kıvrımlı prizma halkası ve merkez inci.
+              <span class="mono-meta muted">03 / 04 · IŞIK YÖRÜNGESİ</span>
+              <h3 class="sculpture-editorial-title" id="heading-nyx-901">Nyx-901</h3>
+              <p class="sculpture-footnote" id="nyx-footnote">
+                Tek bir sessiz çekim merkezi etrafında harmonik rezonansla dönen sekiz ışıklı uydu.
               </p>
-              <button type="button" class="sculpture-open-link" data-open-note="lyra-7c">
+              <dl class="sculpture-specs" id="nyx-specs" aria-label="Nyx-901 verileri"></dl>
+              <button type="button" class="sculpture-open-link" data-open-note="nyx-901">
                 <span>Detayları incele</span>
                 <span aria-hidden="true">↗</span>
               </button>
@@ -289,7 +268,49 @@
 
             <div class="sculpture-stage-col">
               <div
-                class="prism-stage"
+                class="constellation-stage sculpture-stage-surface"
+                id="constellation-stage"
+                role="button"
+                tabindex="0"
+                data-open-note="nyx-901"
+                aria-label="Nyx-901 — Işık Yörüngesi 3D çalışmasını incele"
+              >
+                <svg class="orbital-rings-svg" viewBox="0 0 500 500" fill="none" aria-hidden="true">
+                  <circle cx="250" cy="250" r="171.25" stroke="rgba(10, 10, 14, 0.08)" stroke-width="1" />
+                  <circle cx="250" cy="250" r="212" stroke="rgba(10, 10, 14, 0.045)" stroke-width="1" />
+                  <circle cx="250" cy="250" r="245" stroke="rgba(10, 10, 14, 0.024)" stroke-width="1" />
+                </svg>
+
+                <div class="constellation-float-wrap">
+                  <canvas
+                    id="constellation-canvas"
+                    class="constellation-canvas"
+                    width="680"
+                    height="680"
+                    aria-hidden="true"
+                  ></canvas>
+                </div>
+
+                <div class="constellation-center-copy" aria-hidden="true">
+                  <span class="constellation-serif">Sessiz</span>
+                  <span class="constellation-serif serif-italic">Yörünge</span>
+                </div>
+
+                <span class="stage-cue-pill" aria-hidden="true">
+                  <span>İncele</span>
+                  <span class="stage-cue-arrow">↗</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04 · LYRA-7c -->
+        <section class="sculpture-band sculpture-band--split-left band-prism sculpture-band-closing container" id="lyra-7c" aria-labelledby="heading-lyra-7c">
+          <div class="sculpture-row sculpture-split-grid" data-reveal>
+            <div class="sculpture-stage-col">
+              <div
+                class="prism-stage sculpture-stage-surface"
                 id="prism-stage"
                 role="button"
                 tabindex="0"
@@ -310,6 +331,19 @@
                   <span class="stage-cue-arrow">↗</span>
                 </span>
               </div>
+            </div>
+
+            <div class="sculpture-editorial-col">
+              <span class="mono-meta muted">04 / 04 · PRİZMA HALKASI</span>
+              <h3 class="sculpture-editorial-title" id="heading-lyra-7c">Lyra-7c</h3>
+              <p class="sculpture-footnote" id="lyra-footnote">
+                İki yıldız arasındaki çekim düğümünde kendi spektrumunu büken kristal halka ve merkezdeki porselen çekirdek.
+              </p>
+              <dl class="sculpture-specs" id="lyra-specs" aria-label="Lyra-7c verileri"></dl>
+              <button type="button" class="sculpture-open-link" data-open-note="lyra-7c">
+                <span>Detayları incele</span>
+                <span aria-hidden="true">↗</span>
+              </button>
             </div>
           </div>
         </section>

@@ -123,6 +123,7 @@ function initScrollChromeAndParallax() {
     rafPending = false;
     const sy = window.scrollY;
     document.body.classList.toggle("is-scrolled", sy > 24);
+    if (!prefersReducedMotion) engine.updateScrollProgress();
 
     const routeType = document.body.dataset.route || "home";
     if (routeType !== "article") {
@@ -465,7 +466,13 @@ function stepNote(dir) {
 function initInteractions() {
   document.querySelectorAll("[data-open-note]").forEach((el) => {
     const id = el.dataset.openNote;
-    el.addEventListener("click", () => openNote(id));
+    el.addEventListener("click", () => {
+      if (el.dataset.orbDragged === "1") {
+        delete el.dataset.orbDragged;
+        return;
+      }
+      openNote(id);
+    });
     if (el.tagName !== "BUTTON") {
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -568,14 +575,42 @@ function initInteractions() {
   });
 }
 
+function fillSculptureSpecs(targetId, item) {
+  const el = document.getElementById(targetId);
+  if (!el || !item?.specs) return;
+  el.innerHTML = "";
+  for (const spec of item.specs) {
+    const cell = document.createElement("div");
+    cell.className = "sculpture-spec-item";
+    const dt = document.createElement("dt");
+    dt.className = "sculpture-spec-label mono-meta muted";
+    dt.textContent = spec.label;
+    const dd = document.createElement("dd");
+    dd.className = "sculpture-spec-value";
+    dd.textContent = spec.value;
+    cell.append(dt, dd);
+    el.appendChild(cell);
+  }
+}
+
 function initFootnotes() {
   const [, aurelia, nyx, lyra] = SCULPTURES;
   const aureliaEl = document.getElementById("aurelia-footnote");
-  if (aureliaEl && aurelia?.footnote) aureliaEl.textContent = aurelia.footnote;
+  if (aureliaEl && (aurelia?.quote || aurelia?.footnote)) {
+    aureliaEl.textContent = aurelia.quote || aurelia.footnote;
+  }
   const nyxEl = document.getElementById("nyx-footnote");
-  if (nyxEl && nyx?.footnote) nyxEl.textContent = nyx.footnote;
+  if (nyxEl && (nyx?.quote || nyx?.footnote)) {
+    nyxEl.textContent = nyx.quote || nyx.footnote;
+  }
   const lyraEl = document.getElementById("lyra-footnote");
-  if (lyraEl && lyra?.footnote) lyraEl.textContent = lyra.footnote;
+  if (lyraEl && (lyra?.quote || lyra?.footnote)) {
+    lyraEl.textContent = lyra.quote || lyra.footnote;
+  }
+
+  fillSculptureSpecs("aurelia-specs", aurelia);
+  fillSculptureSpecs("nyx-specs", nyx);
+  fillSculptureSpecs("lyra-specs", lyra);
 }
 
 function initFooter() {

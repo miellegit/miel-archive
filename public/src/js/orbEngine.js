@@ -79,6 +79,9 @@ const FRAGMENT_SHADER = `
   uniform float uMode;
   uniform vec2 uAspect;
   uniform vec2 uTilt;
+  uniform vec2 uOrbit;
+  uniform float uScroll;
+  uniform float uHover;
   uniform vec3 uColor0;
   uniform vec3 uColor1;
   uniform vec3 uColor2;
@@ -145,8 +148,8 @@ const FRAGMENT_SHADER = `
   // MODE 0: KOMPAKT, SADE ÜST KENAR 3D PORSELEN-SAFİR KEMERİ (Kepler-442b)
   // =========================================================================
   float mapSimpleCrown(vec3 p, float t) {
-    p.xz = rot2(uTilt.x * 0.22) * p.xz;
-    p.yz = rot2(uTilt.y * 0.16) * p.yz;
+    p.xz = rot2(uTilt.x * 0.24 + uOrbit.x * 0.85 + uScroll * 0.28) * p.xz;
+    p.yz = rot2(uTilt.y * 0.18 + uOrbit.y * 0.45 + uScroll * 0.16) * p.yz;
 
     float c0 = length((p - vec3(0.0, 0.92, 0.0)) * vec3(0.76, 1.08, 1.0)) - 0.72;
     float c1 = length((p - vec3(-0.44 + sin(t * 0.45) * 0.06, 0.48 + cos(t * 0.42) * 0.04, 0.12)) * vec3(0.95, 1.0, 1.0)) - 0.44;
@@ -204,11 +207,11 @@ const FRAGMENT_SHADER = `
     col = mix(col, uColor3, smoothstep(0.24, 0.80, band) * 0.78);
     col = mix(col, uColor2, smoothstep(0.46, 0.92, band) * 0.86);
 
-    vec3 kl = normalize(vec3(-0.35 + uTilt.x * 0.22, 0.65 - uTilt.y * 0.22, 0.85));
+    vec3 kl = normalize(vec3(-0.35 + uTilt.x * 0.24 + uOrbit.x * 0.18, 0.65 - uTilt.y * 0.22, 0.85));
     col = mix(col * 0.90, col * 1.06, clamp((dot(n, kl) + 0.55) / 1.55, 0.0, 1.0));
     float fresnel = pow(clamp(1.0 - dot(n, vd), 0.0, 1.0), 2.1);
-    col = mix(col, vec3(1.0), fresnel * 0.68);
-    col += vec3(1.0) * pow(max(dot(n, normalize(kl + vd)), 0.0), 24.0) * 0.24;
+    col = mix(col, vec3(1.0), fresnel * (0.68 + uHover * 0.12));
+    col += vec3(1.0) * pow(max(dot(n, normalize(kl + vd)), 0.0), 24.0) * (0.24 + uHover * 0.10);
     col += vec3(filmGrain(uv, floor(t * 10.0)) * uGrain);
 
     float alpha = mix(0.84, 1.0, smoothstep(0.0, 0.26, dot(n, vd))) * smoothstep(-0.78, -0.35, p.y);
@@ -222,8 +225,8 @@ const FRAGMENT_SHADER = `
     vec2 p = (uv - 0.5) * 2.30;
     float t = uTime;
 
-    float rot = sin(t * 0.42) * 0.10 + uTilt.x * 0.22;
-    vec2 pr = rot2(rot) * (p - uTilt * 0.045);
+    float rot = sin(t * 0.42) * 0.10 + uTilt.x * 0.22 + uOrbit.x * 0.55 + uScroll * 0.30;
+    vec2 pr = rot2(rot) * (p - uTilt * 0.045 - vec2(uOrbit.x * 0.03, uOrbit.y * 0.03));
 
     vec2 q = pr - vec2(0.04, -0.02);
     float r = length(q);
@@ -260,7 +263,7 @@ const FRAGMENT_SHADER = `
     col = mix(col, vec3(1.0, 0.91, 0.78), smoothstep(-0.1, 0.95, lighting) * crispArc * smoothstep(R * 0.35, R * 0.98, r) * 0.56);
     col = mix(col, mix(uColor3, uColor2, 0.38), castTail * (1.0 - bodyDensity * 0.7));
 
-    float outerHalo = exp(-r * 2.15) * 0.52;
+    float outerHalo = exp(-r * 2.15) * (0.52 + uHover * 0.14);
     float totalAlpha = clamp(bodyDensity * 0.96 + castTail * 0.85 + outerHalo * 0.62, 0.0, 1.0);
     vec3 mistColor = mix(vec3(1.0, 0.90, 0.92), vec3(1.0, 0.94, 0.82), smoothstep(-0.5, 0.6, q.x + q.y * 0.5));
     col = mix(mistColor, col, smoothstep(0.06, 0.68, bodyDensity + creaseBand * 0.5));
@@ -330,7 +333,7 @@ const FRAGMENT_SHADER = `
 
     float orbitR = 0.685;
     float baseOrbR = 0.162;
-    float orbitSpin = t * 0.14 + uTilt.x * 0.08;
+    float orbitSpin = t * 0.14 + uTilt.x * 0.08 + uOrbit.x * 0.85 + uScroll * 0.34;
     vec2 ptr = vec2(uTilt.x, -uTilt.y) * 0.72;
 
     vec3 haloAccum = vec3(0.0);
@@ -388,8 +391,8 @@ const FRAGMENT_SHADER = `
 
     float fi = float(hitIdx);
     vec3 sp = n;
-    sp.xz = rot2(t * (0.28 + 0.04 * mod(fi, 3.0)) + fi * 1.37 + uTilt.x * 0.35) * sp.xz;
-    sp.yz = rot2(sin(t * 0.24 + fi) * 0.32 - uTilt.y * 0.35) * sp.yz;
+    sp.xz = rot2(t * (0.28 + 0.04 * mod(fi, 3.0)) + fi * 1.37 + uTilt.x * 0.35 + uOrbit.x * 0.7) * sp.xz;
+    sp.yz = rot2(sin(t * 0.24 + fi) * 0.32 - uTilt.y * 0.35 + uOrbit.y * 0.5) * sp.yz;
 
     vec3 seedOff = vec3(fi * 3.17 + uSeed, fi * 1.93, -t * 0.14);
     float w1 = fbm3(sp * 1.18 + seedOff);
@@ -413,7 +416,7 @@ const FRAGMENT_SHADER = `
 
     float fresnel = pow(clamp(1.0 - z, 0.0, 1.0), 2.2);
     vec3 rimTint = mix(cHalo, vec3(1.0), 0.48);
-    col = mix(col, rimTint, fresnel * (0.62 + hitProx * 0.16));
+    col = mix(col, rimTint, fresnel * (0.62 + hitProx * 0.16 + uHover * 0.10));
 
     col += cLight * max(dot(n, rimL), 0.0) * 0.14;
     float spec = pow(max(dot(n, normalize(keyL + vd)), 0.0), 34.0);
@@ -433,8 +436,8 @@ const FRAGMENT_SHADER = `
   // MODE 3: KIVRIMLI 3D PRİZMA HALKASI & MERKEZ İNCİ (Lyra-7c)
   // =========================================================================
   float mapPrismRing(vec3 p, float t) {
-    p.xz = rot2(t * 0.24 + uTilt.x * 0.34) * p.xz;
-    p.yz = rot2(0.46 + sin(t * 0.32) * 0.12 - uTilt.y * 0.28) * p.yz;
+    p.xz = rot2(t * 0.24 + uTilt.x * 0.34 + uOrbit.x * 0.95 + uScroll * 0.38) * p.xz;
+    p.yz = rot2(0.46 + sin(t * 0.32) * 0.12 - uTilt.y * 0.28 + uOrbit.y * 0.65 - uScroll * 0.20) * p.yz;
 
     float theta = atan(p.z, p.x);
     vec2 q = vec2(length(p.xz) - 0.62, p.y);
@@ -508,12 +511,12 @@ const FRAGMENT_SHADER = `
     col = mix(col * 0.82, col * 1.12, diff);
 
     float fresnel = pow(1.0 - ndv, 2.15);
-    col = mix(col, mix(uColor3, vec3(1.0), 0.56), fresnel * 0.74);
+    col = mix(col, mix(uColor3, vec3(1.0), 0.56), fresnel * (0.74 + uHover * 0.14));
     col += uColor2 * max(dot(n, rimL), 0.0) * 0.16;
 
     float spec = pow(max(dot(n, normalize(keyL + vd)), 0.0), 38.0);
     float sheen = pow(max(dot(n, normalize(keyL + vd)), 0.0), 9.0);
-    col += vec3(1.0) * (spec * 0.48 + sheen * 0.14);
+    col += vec3(1.0) * (spec * (0.48 + uHover * 0.14) + sheen * 0.14);
     col += vec3(filmGrain(uv, floor(t * 9.0)) * uGrain);
 
     float alpha = mix(0.82, 1.0, smoothstep(0.0, 0.24, ndv)) * frameFade;
@@ -557,7 +560,7 @@ const FRAGMENT_SHADER = `
     vec2 p = (uv - 0.5) * 2.0;
     p.x *= uAspect.x;
     float t = uTime;
-    vec2 tiltP = p + uTilt * vec2(0.16, -0.14);
+    vec2 tiltP = p + uTilt * vec2(0.18, -0.15) + vec2(0.0, uScroll * 0.14);
 
     // Zengin tam-tuval (full-bleed) domain-warped mesh gradyan zemini
     float nA = fbm3(vec3(tiltP * 0.72 + vec2(s1 * 3.1, s2 * 2.7), t * 0.10 + uSeed * 0.4));
@@ -871,6 +874,9 @@ export class OrbEngine {
       uMode: gl.getUniformLocation(program, "uMode"),
       uAspect: gl.getUniformLocation(program, "uAspect"),
       uTilt: gl.getUniformLocation(program, "uTilt"),
+      uOrbit: gl.getUniformLocation(program, "uOrbit"),
+      uScroll: gl.getUniformLocation(program, "uScroll"),
+      uHover: gl.getUniformLocation(program, "uHover"),
       uColor0: gl.getUniformLocation(program, "uColor0"),
       uColor1: gl.getUniformLocation(program, "uColor1"),
       uColor2: gl.getUniformLocation(program, "uColor2"),
@@ -1016,6 +1022,15 @@ export class OrbEngine {
       tiltY: 0,
       targetTiltX: 0,
       targetTiltY: 0,
+      orbitX: 0,
+      orbitY: 0,
+      velX: 0,
+      velY: 0,
+      scrollOffset: this._computeScrollOffset(rect),
+      targetScroll: this._computeScrollOffset(rect),
+      hover: 0,
+      targetHover: 0,
+      dragging: false,
       visible: inView,
       rendered: false,
       lastRenderTime: 0
@@ -1032,22 +1047,101 @@ export class OrbEngine {
 
     if (opts.interactive !== false) {
       const targetEl = opts.hoverTarget || canvas;
+      const canDragOrbit = mode < 4;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragLastX = 0;
+      let dragLastY = 0;
+      let dragMoved = false;
+      let dragPointerId = null;
+
+      const onEnter = () => {
+        st.targetHover = 1;
+      };
+
       const onMove = (e) => {
         const r = targetEl.getBoundingClientRect();
         st.targetTiltX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / Math.max(r.width, 1)) * 2 - 1));
         st.targetTiltY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / Math.max(r.height, 1)) * 2 - 1));
+        st.targetHover = 1;
       };
+
+      const onWindowDragMove = (e) => {
+        if (!st.dragging || e.pointerId !== dragPointerId) return;
+        const dx = e.clientX - dragLastX;
+        const dy = e.clientY - dragLastY;
+        dragLastX = e.clientX;
+        dragLastY = e.clientY;
+        if (!dragMoved && Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > 6) {
+          dragMoved = true;
+          targetEl.dataset.orbDragged = "1";
+          targetEl.classList.add("is-dragging");
+        }
+        if (dragMoved && !this.prefersReducedMotion) {
+          st.orbitX += dx * 0.0085;
+          st.orbitY = Math.max(-0.8, Math.min(0.8, st.orbitY + dy * 0.006));
+          st.velX = dx * 0.0045;
+          st.velY = dy * 0.003;
+        }
+      };
+
+      const onWindowDragEnd = (e) => {
+        if (!st.dragging || e.pointerId !== dragPointerId) return;
+        st.dragging = false;
+        dragPointerId = null;
+        targetEl.classList.remove("is-dragging");
+        window.removeEventListener("pointermove", onWindowDragMove);
+        window.removeEventListener("pointerup", onWindowDragEnd);
+        window.removeEventListener("pointercancel", onWindowDragEnd);
+        if (dragMoved) {
+          setTimeout(() => {
+            delete targetEl.dataset.orbDragged;
+          }, 80);
+        }
+      };
+
+      const onDown = (e) => {
+        if (!canDragOrbit || this.prefersReducedMotion) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        dragPointerId = e.pointerId;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragLastX = e.clientX;
+        dragLastY = e.clientY;
+        dragMoved = false;
+        st.dragging = true;
+        delete targetEl.dataset.orbDragged;
+        window.addEventListener("pointermove", onWindowDragMove, { passive: true });
+        window.addEventListener("pointerup", onWindowDragEnd, { passive: true });
+        window.addEventListener("pointercancel", onWindowDragEnd, { passive: true });
+      };
+
       const onReset = () => {
         st.targetTiltX = 0;
         st.targetTiltY = 0;
+        st.targetHover = 0;
       };
+
+      targetEl.addEventListener("pointerenter", onEnter, { passive: true });
       targetEl.addEventListener("pointermove", onMove, { passive: true });
       targetEl.addEventListener("pointerleave", onReset, { passive: true });
       targetEl.addEventListener("pointercancel", onReset, { passive: true });
+      if (canDragOrbit) {
+        targetEl.addEventListener("pointerdown", onDown, { passive: true });
+      }
       st._clean = () => {
+        targetEl.removeEventListener("pointerenter", onEnter);
         targetEl.removeEventListener("pointermove", onMove);
         targetEl.removeEventListener("pointerleave", onReset);
         targetEl.removeEventListener("pointercancel", onReset);
+        if (canDragOrbit) {
+          targetEl.removeEventListener("pointerdown", onDown);
+        }
+        window.removeEventListener("pointermove", onWindowDragMove);
+        window.removeEventListener("pointerup", onWindowDragEnd);
+        window.removeEventListener("pointercancel", onWindowDragEnd);
+        targetEl.classList.remove("is-dragging");
+        delete targetEl.dataset.orbDragged;
       };
     }
 
@@ -1105,6 +1199,24 @@ export class OrbEngine {
     return true;
   }
 
+  _computeScrollOffset(rect) {
+    if (typeof window === "undefined" || !rect || rect.height === 0) return 0;
+    const vh = Math.max(window.innerHeight || 800, 1);
+    const norm = (rect.top + rect.height * 0.5 - vh * 0.5) / (vh * 0.75);
+    return Math.max(-1, Math.min(1, norm));
+  }
+
+  /**
+   * Kayıtlı ve görünür sahneler için viewport scroll derinliğini günceller.
+   */
+  updateScrollProgress() {
+    if (this.prefersReducedMotion) return;
+    for (const st of this.items.values()) {
+      if (!st.visible || st.static) continue;
+      st.targetScroll = this._computeScrollOffset(st.canvas.getBoundingClientRect());
+    }
+  }
+
   start() {
     if (this.rafId !== null || this.prefersReducedMotion || document.hidden) return;
 
@@ -1121,10 +1233,24 @@ export class OrbEngine {
         anyActive = true;
 
         const tiltDelta = Math.abs(st.targetTiltX - st.tiltX) + Math.abs(st.targetTiltY - st.tiltY);
-        st.tiltX += (st.targetTiltX - st.tiltX) * 0.07;
-        st.tiltY += (st.targetTiltY - st.tiltY) * 0.07;
+        st.tiltX += (st.targetTiltX - st.tiltX) * 0.08;
+        st.tiltY += (st.targetTiltY - st.tiltY) * 0.08;
+        st.hover += (st.targetHover - st.hover) * 0.1;
+        st.scrollOffset += (st.targetScroll - st.scrollOffset) * 0.08;
 
-        const effectiveFps = tiltDelta > 0.01 && st.fps < 36 ? 36 : st.fps;
+        if (!st.dragging) {
+          st.orbitX += st.velX;
+          st.orbitY = Math.max(-0.8, Math.min(0.8, st.orbitY + st.velY));
+          st.velX *= 0.93;
+          st.velY *= 0.90;
+          st.orbitY *= 0.992;
+        }
+
+        const motionActive =
+          tiltDelta > 0.01 ||
+          Math.abs(st.velX) + Math.abs(st.velY) > 0.0008 ||
+          Math.abs(st.targetHover - st.hover) > 0.01;
+        const effectiveFps = motionActive && st.fps < 36 ? 36 : st.fps;
         if (effectiveFps > 0 && effectiveFps < 58 && st.rendered) {
           const minInterval = 1000 / effectiveFps;
           if (now - st.lastRenderTime < minInterval) {
@@ -1178,6 +1304,9 @@ export class OrbEngine {
       gl.uniform1f(this.u.uMode, st.mode);
       gl.uniform2f(this.u.uAspect, w / Math.max(h, 1), 1.0);
       gl.uniform2f(this.u.uTilt, st.tiltX, st.tiltY);
+      gl.uniform2f(this.u.uOrbit, st.orbitX, st.orbitY);
+      gl.uniform1f(this.u.uScroll, st.scrollOffset);
+      gl.uniform1f(this.u.uHover, st.hover);
       gl.uniform3fv(this.u.uColor0, st.colors[0]);
       gl.uniform3fv(this.u.uColor1, st.colors[1]);
       gl.uniform3fv(this.u.uColor2, st.colors[2]);

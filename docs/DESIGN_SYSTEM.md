@@ -1,6 +1,6 @@
 # Miel — Tasarım Sistemi Spesifikasyonu (`docs/DESIGN_SYSTEM.md`)
 
-**Sürüm:** 2.2 (Minimalist Sadeleştirme)  
+**Sürüm:** 2.3 (Dengeli Mimari Yerleşim & Etkileşimli 3D Fizik)  
 **Hazırlayan:** UI/UX & Brand Designer  
 **Referanslar:** `GEMINI.md`, `public/src/styles/main.css`, `public/src/config.js`  
 **Hedef Ortam:** Sıfır harici CSS/JS bağımlılığı · Saf Vanilla CSS Custom Properties · `#FFFFFF` Tuval
@@ -233,21 +233,23 @@ Mobil öncelikli (`mobile-first`) yaklaşım esastır:
   - **Sol — Marka İmi (`.brand-mark`):** `href="/"` SPA linki. 4 köşeli yıldız `.brand-glyph` (`13×13px`) + `Miel` serif wordmark. Dokunma hedefi `min-height: 44px; min-width: 44px;`.
   - **Sağ — Düz Tipografik Nav (`.index-nav`):** Kutu/kapsül çerçeve olmadan **Vitrin** (`/#vitrin`), **Journal** (`/blog`), **Hakkında** (`/#hakkinda`) bağlantıları (`min-height: 44px`). Aktif rota koyu `--ink` metin ve ince `1.5px` alt çizgi ile gösterilir.
 
-### 5.2 Anıtsal Hero (`#kepler-442b`)
+### 5.2 Anıtsal Hero (`#kepler-442b`) ve Galeri Dizin Şeridi
 
-- **Yapı:** `min-height: clamp(540px, 74vh, 740px); background: var(--bg);` (ek aurora, SVG teknik ızgara veya scroll oku bulunmaz).
-- **3D Porselen Kemer Sahnesi (`.crown-canvas-stage`):** Üst kenarda konumlanan `<canvas>` konteyneri (`[data-open-note="kepler-442b"]`).
+- **Yapı:** `min-height: clamp(600px, calc(100svh - var(--nav-height)), 820px); justify-content: space-between; background: var(--bg);` — ilk ekranı tam doldurur, alt bölüm kesilmez.
+- **3D Porselen Kemer Sahnesi (`.crown-canvas-stage`):** Üst kenarda konumlanan, sürüklenebilir/scroll tepkili `<canvas>` konteyneri (`[data-open-note="kepler-442b"]`).
 - **Tipografi & Aksiyonlar (`.hero-overlay-copy`):**
-  1. `<h1>` (`.miel-hero-wordmark`): Yalın `Miel` başlığı (dekoratif yıldızsız, düz `--ink`).
+  1. `<h1>` (`.miel-hero-wordmark`): Yalın `Miel` başlığı.
   2. Alt başlık (`.hero-serif-subtitle`): *"Işık, form ve sessizlik."*
   3. Bağlam metni (`.hero-lead`): Tek kısa cümle.
-  4. Çift Sade Aksiyon (`.hero-actions`): `Kepler-442b ↗` (`.hero-action-btn`, `[data-open-note="kepler-442b"]`) ve `Journal →` (`.text-action-link`, `href="/blog"`).
+  4. Çift Sade Aksiyon (`.hero-actions`): `Kepler-442b ↗` (`.hero-action-btn`) ve `Journal →` (`.text-action-link`).
+- **Mimari Dizin Şeridi (`.hero-index-bar`):** İlk ekran tabanında yer alan 4 sütunlu (mobilde 2×2) `1px` hairline ızgara; 4 esere (`01..04`) hızlı geçiş sağlar.
 
 ### 5.3 3D Heykel Vitrini (`#vitrin`)
 
-- **Vitrin Başlık Şeridi (`.showcase-header`):** Yalın `VİTRİN · 04 ESER` mono etiketi ve `3D ışık formları` başlığı (ek hızlı atlama hapları bulunmaz).
-- **Her Heykel Sahnesi (`.sculpture-band`):** Geniş dikey boşlukla (`clamp(64px, 10vh, 120px)`) ayrılır; dekoratif `.editorial-thread` veya `.stage-ambient-glow` kullanılmaz.
-  - Künye sütunu: Tek meta satırı (`02 / 04 · TUTULMA UFKU`), eser başlığı (`<h3>`), tek cümle dipnot (`<p>`) ve tek `Detayları incele ↗` (`.sculpture-open-link`, `[data-open-note="<id>"]`) aksiyonu.
+- **Vitrin Başlık Şeridi (`.showcase-header`):** Sol tarafta `VİTRİN · 04 ESER` + `3D ışık formları` başlığı, sağ tarafta kısa GLSL/etkileşim açıklaması (`.showcase-lead`).
+- **Her Heykel Sahnesi (`.sculpture-band`):** `#aurelia-ix` (sahne sol), `#nyx-901` (sahne sağ) ve `#lyra-7c` (sahne sol) alternatif 2 sütunlu *split* düzeninde `1px solid var(--hairline)` üst çizgiyle ayrılır; mobilde sahne daima üstte yer alır.
+  - **Porselen Galeri Nişi (`.sculpture-stage-surface`):** `--surface-plinth` (`#FAFBFD`) zemin, `1px solid var(--hairline)` çerçeve; işaretçi sürüklemesi (drag + momentum eylemsizliği) ve viewport scroll derinliği doğrudan `OrbEngine` WebGL uniform'larına (`uOrbit`, `uScroll`, `uHover`) bağlanır.
+  - **Künye Sütunu (`.sculpture-editorial-col`):** Tek meta satırı (`02 / 04 · TUTULMA UFKU`), eser başlığı (`<h3>`), zenginleştirilmiş tek cümle anlatım, `1px` hairline çizgili 3 sütunlu `.sculpture-specs` teknik şeridi ve tek `Detayları incele ↗` (`.sculpture-open-link`) düğmesi.
   - Nyx-901'de ince yörünge çemberleri (`.orbital-rings-svg`) ve merkezdeki `Sessiz / Yörünge` tipografisi korunur.
 
 ### 5.4 Journal Kartı + Üretken 3D Kapak (`[data-journal-card]`)
@@ -264,7 +266,7 @@ Ana sayfa `#journal` teaser'ında ve `/blog` dizininde kullanılan tek tip kart 
 ### 5.5 Journal Teaser (`#journal`) ve Journal Dizini (`/blog`, `[data-journal-view="index"]`)
 
 - **Izgara (`.journal-grid`):** Mobilde `1` sütun, tablette `2` sütun, masaüstünde (`>= 1024px`) `3` eşit sütun (Bento/tinted/filigran varyantları kullanılmaz).
-- **Journal Dizini (`/blog`):** Çerçevesiz sade üst başlık (`JOURNAL · EGE YAZGAÇ`, `<h1>Journal</h1>`, açıklama), düz `.tag-filter-bar` etiket filtreleri (`.tag-pill`, `min-height: 44px`) ve ekran okuyucu canlı durumu (`aria-live="polite"`).
+- **Journal Dizini (`/blog`):** Çerçevesiz 2 sütunlu dengeli üst başlık (sol `JOURNAL · EGE YAZGAÇ` + `<h1>Journal</h1>`, sağ açıklama), alt çizgili yatay editoryal sekme tipi `.tag-filter-bar` (`.tag-pill`, `min-height: 44px`, mobilde yatay kaydırmalı) ve ekran okuyucu canlı durumu (`aria-live="polite"`).
 
 ### 5.6 Makale Düzeni (`/blog/<slug>`, `[data-journal-view="article"]`)
 
@@ -287,16 +289,16 @@ Ana sayfa `#journal` teaser'ında ve `/blog` dizininde kullanılan tek tip kart 
 
 ### 5.9 Dossier Okuyucu Modalı (`#reader-modal`)
 
-- Saf `#FFFFFF` kâğıt sheet: sade `.reader-top-bar` (`01 · KEPLER-442b`, kopyalanabilir koordinat, `44×44px` `#reader-close`), kategori + tarih rozeti, `#reader-title`, sol ince aksan çizgili `.reader-quote`, düz çizgili 3 sütun `.reader-telemetry`, `.reader-body` ve `Önceki / Sonraki` gezintisi.
+- Saf `#FFFFFF` kâğıt sheet: sade `.reader-top-bar` (`01 · KEPLER-442b`, çerçevesiz kopyalanabilir koordinat, `44×44px` `#reader-close`), kategori + düz tipografik tarih, `#reader-title`, sol ince aksan çizgili `.reader-quote`, tek yatay hairline şeritli 3 sütun `.reader-telemetry`, `.reader-body` ve `Önceki / Sonraki` gezintisi.
 
 ---
 
 ## 6. Hareket Sistemi (Motion Design)
 
-- **Sakin Giriş ve Hover:** Yalnızca `transform` ve `opacity` kullanılır (`[data-reveal]`, kart hover'da `translateY(-2px)`).
-- **Sürekli Döngüsel CSS Animasyonları Yasaktır:** 3D WebGL hareketine ek `float`, `pulse`, renk kayması, dekoratif paralaks ve manyetik imleç takibi kullanılmaz.
+- **Etkileşimli 3D WebGL Fiziği (`OrbEngine`):** `mode 0..3` heykellerinde işaretçi sürükleme (`uOrbit`) + sönümlü eylemsizlik, hover optik derinliği (`uHover`) ve viewport kaydırma açısı (`uScroll`) doğrudan GPU shader'ında akıcı biçimde işlenir; ek sürekli döngüsel CSS animasyonu veya DOM paralaksı kullanılmaz.
+- **Sakin Giriş ve Hover:** Yalnızca `transform` ve `opacity` kullanılır (`[data-reveal]`, kart hover'da `translateY(-3px)`).
 - **View Transitions API:** SPA geçişlerinde destekleyen tarayıcılarda kısa opaklık geçişi (`180ms` / `260ms`) uygulanır.
-- **`prefers-reduced-motion: reduce`:** Tüm CSS transition ve View Transitions devre dışı bırakılır; `OrbEngine` tek statik kare çizer.
+- **`prefers-reduced-motion: reduce`:** Tüm CSS transition, 3D sürükleme/scroll döngüsü ve View Transitions devre dışı bırakılır; `OrbEngine` tek statik kare çizer.
 
 ---
 

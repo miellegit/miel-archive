@@ -315,15 +315,17 @@ export function initJournalRouter({
     view.setAttribute("data-journal-view", "index");
     view.setAttribute("aria-labelledby", "journal-index-title");
 
-    // Sade Header
+    // Sade Dengeli Header
     const header = createEl("header", "journal-index-header");
+    const headerCopy = createEl("div", "journal-index-header-copy");
     const microLabel = createEl("span", "mono-meta muted", `JOURNAL · ${JOURNAL_META.author.toUpperCase()}`);
     const h1 = createEl("h1", "journal-index-title", JOURNAL_META.title);
     h1.id = "journal-index-title";
     h1.tabIndex = -1;
+    headerCopy.append(microLabel, h1);
     const desc = createEl("p", "journal-index-desc", JOURNAL_META.description);
 
-    header.append(microLabel, h1, desc);
+    header.append(headerCopy, desc);
 
     // Filter bar
     const allTags = ["Tümü", ...collectTags()];
